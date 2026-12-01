@@ -42,6 +42,9 @@ class LecturaApiIntegrationTest {
     /** Último catálogo que "vio" la IA falsa, para comprobar que se le envía. */
     static final AtomicReference<String> catalogoRecibido = new AtomicReference<>();
 
+    /** Nombre de proveedor que "leerá" la IA falsa (cada test lo ajusta). */
+    static final AtomicReference<String> proveedorQueLee = new AtomicReference<>("No existe ningún proveedor así");
+
     @TestBean
     private LectorDocumentos lector;
 
@@ -49,7 +52,7 @@ class LecturaApiIntegrationTest {
     static LectorDocumentos lector() {
         return (contenido, tipo, catalogo) -> {
             catalogoRecibido.set(catalogo);
-            return new LecturaIa("Makro", 999999, "2026-11-23", List.of(
+            return new LecturaIa(proveedorQueLee.get(), 999999, "2026-11-23", List.of(
                     // Ginebra 70 cl a 10,99 sin IVA, 21 %: no existe en el catálogo
                     new LecturaIa.LineaIa("GINEBRA BOMBAY SAPPHIRE 70CL", "Botella", 1, 700, "ML",
                             10.99, 21, -1, -1, "Ginebra Bombay Sapphire", ""),
@@ -77,10 +80,11 @@ class LecturaApiIntegrationTest {
     @Test
     void leerValidaLoQueDevuelveLaIaYCalculaElImporteConIva() throws Exception {
         crear("/api/proveedores", "{\"nombre\": \"Proveedor visible" + sufijo + "\", \"tipo\": \"MAYORISTA\"}");
+        proveedorQueLee.set("Makro que no existe" + sufijo);
 
         mvc.perform(multipart("/api/lecturas").file(foto()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.proveedorLeido").value("Makro"))
+                .andExpect(jsonPath("$.proveedorLeido").value("Makro que no existe" + sufijo))
                 .andExpect(jsonPath("$.idProveedor").doesNotExist())      // id 999999 inventado -> descartado
                 .andExpect(jsonPath("$.fecha").value("2026-11-23"))
                 .andExpect(jsonPath("$.lineas", hasSize(3)))
@@ -100,6 +104,18 @@ class LecturaApiIntegrationTest {
 
         // La IA recibió el catálogo actual para poder reconocer lo existente
         assertThat(catalogoRecibido.get()).contains("PROVEEDORES").contains("Proveedor visible" + sufijo);
+    }
+
+    @Test
+    void siLaIaNoReconoceElProveedorSeBuscaPorNombre() throws Exception {
+        // Dos proveedores con el mismo nombre (como los "Makro" duplicados): se elige el más antiguo
+        int primero = crear("/api/proveedores", "{\"nombre\": \"Distribuidora" + sufijo + "\", \"tipo\": \"MAYORISTA\"}");
+        crear("/api/proveedores", "{\"nombre\": \"Distribuidora" + sufijo + "\", \"tipo\": \"MAYORISTA\"}");
+        proveedorQueLee.set("  DISTRIBUIDORA" + sufijo.toUpperCase() + " ");   // otra forma de escribirlo
+
+        mvc.perform(multipart("/api/lecturas").file(foto()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.idProveedor").value(primero));
     }
 
     @Test

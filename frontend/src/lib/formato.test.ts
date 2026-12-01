@@ -77,3 +77,14 @@ describe('parsearDecimal con 0 decimales', () => {
     expect(parsearDecimal('2,5', 0)).toBeNull()
   })
 })
+
+describe('describirFormato en palabras', () => {
+  it('productos al peso y paquetes de unidades', () => {
+    expect(describirFormato({ formato: 'Kilo', unidadesPorFormato: 1, contenidoPorUnidad: 1, unidadMedida: 'KG' }))
+      .toBe('Al peso (por kilo)')
+    expect(describirFormato({ formato: 'Retráctil', unidadesPorFormato: 25, contenidoPorUnidad: 1, unidadMedida: 'UNID' }))
+      .toBe('Retráctil 25 unidades')
+    expect(describirFormato({ formato: 'Botellín', unidadesPorFormato: 1, contenidoPorUnidad: 1, unidadMedida: 'UNID' }))
+      .toBe('Botellín 1 unidad')
+  })
+})

@@ -97,10 +97,28 @@ public class LecturaService {
                 .toList();
         return new LecturaResponse(
                 vacioANull(ia.proveedor()),
-                // Un id que no existe se descarta: nunca confiamos ciegamente en la IA.
-                proveedores.containsKey(ia.idProveedorCoincidente()) ? ia.idProveedorCoincidente() : null,
+                proveedorReconocido(ia, proveedores),
                 fecha(ia.fecha()),
                 lineas);
+    }
+
+    /**
+     * Proveedor ya existente para lo leído:
+     *  1. El id que propone la IA, si existe (un id inventado se descarta).
+     *  2. Si no, uno cuyo nombre coincida exactamente (sin mayúsculas ni espacios extra).
+     *     La IA es prudente y ante dos "Makro" duplicados responde "ninguno"; esta regla
+     *     determinista lo resuelve eligiendo el de id más bajo (el más antiguo).
+     */
+    static Integer proveedorReconocido(LecturaIa ia, Map<Integer, Proveedor> proveedores) {
+        if (proveedores.containsKey(ia.idProveedorCoincidente())) {
+            return ia.idProveedorCoincidente();
+        }
+        String leido = ia.proveedor() == null ? "" : ia.proveedor().trim();
+        return proveedores.values().stream()          // TreeMap: ya ordenado por id
+                .filter(p -> !leido.isEmpty() && p.getNombre().trim().equalsIgnoreCase(leido))
+                .map(Proveedor::getId)
+                .findFirst()
+                .orElse(null);
     }
 
     private static String validarArchivo(MultipartFile archivo) {

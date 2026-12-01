@@ -730,6 +730,36 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
   opacity: 0.6;
 }
 
+/* Resumen de una línea ya completa: una fila tocable para cambiarla. */
+.resumen-linea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0 0 40px; /* alineado con el texto, a la derecha de la casilla */
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.resumen-importe {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.resumen-cambiar {
+  grid-column: 1 / -1;
+  color: var(--color-primario);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
 /* Casilla grande: zona táctil de toda la fila. */
 .incluir {
   display: flex;

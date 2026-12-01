@@ -273,6 +273,11 @@ function LineaRevision({
   const productos = useProductos()
   const tiposIva = useTiposIva()
   const falta = queFalta(l)
+  // Las líneas completas y sin dudas se muestran como UNA fila de resumen: revisar un
+  // ticket de 15 productos es leer una lista, no rellenar 15 formularios. Las que tienen
+  // dudas o les falta algo se abren solas. Si al editar falta algo, se queda abierta.
+  const [abierta, setAbierta] = useState(() => queFalta(l) !== null || !!l.leida.dudas)
+  const mostrarEditor = abierta || falta !== null
 
   return (
     <article className={`tarjeta linea-lectura ${l.incluir ? '' : 'descartada'} ${falta ? 'incompleta' : ''}`}>
@@ -284,7 +289,16 @@ function LineaRevision({
         </span>
       </label>
 
-      {l.incluir && (
+      {l.incluir && !mostrarEditor && (
+        <button type="button" className="resumen-linea" onClick={() => setAbierta(true)}
+          aria-label={`Cambiar ${l.leida.descripcion}`}>
+          <span className="secundario">{resumen(l, articulos.data)}</span>
+          <strong className="resumen-importe">{l.importe} €</strong>
+          <span className="resumen-cambiar">✎ Cambiar</span>
+        </button>
+      )}
+
+      {l.incluir && mostrarEditor && (
         <div className="contenido" style={{ padding: 0 }}>
           {l.leida.dudas && <p className="mensaje aviso" style={{ margin: 0 }}>⚠ {l.leida.dudas}</p>}
 
@@ -345,10 +359,34 @@ function LineaRevision({
             error={l.importe && parsearImporte(l.importe) === null ? 'Importe no válido' : undefined} />
 
           {falta && <p className="error-campo" style={{ margin: 0 }}>Falta: {falta}</p>}
+          {!falta && (
+            <button type="button" className="boton secundario-btn" onClick={() => setAbierta(false)}>
+              ✓ Listo
+            </button>
+          )}
         </div>
       )}
     </article>
   )
+}
+
+/**
+ * Texto de una línea completa: "Ginebra Bombay Sapphire · Botella 700 ml" (formato nuevo)
+ * o el formato existente elegido: "Vermut · Botella 1 L".
+ */
+function resumen(l: LineaEditable, articulos: { id: number; nombreProducto: string; formato: string;
+  unidadesPorFormato: number; contenidoPorUnidad: number; unidadMedida: UnidadMedida }[] | undefined): string {
+  if (l.idArticulo !== undefined) {
+    const a = articulos?.find((x) => x.id === l.idArticulo)
+    return a ? `${a.nombreProducto} · ${describirFormato(a)} (ya existe)` : 'Formato existente'
+  }
+  const nombre = l.nombreProductoNuevo.trim() || l.leida.nombreProducto || l.leida.descripcion
+  return `${nombre} · ${describirFormato({
+    formato: l.envase.trim(),
+    unidadesPorFormato: Number(l.unidades),
+    contenidoPorUnidad: parsearDecimal(l.contenido, 3) ?? 0,
+    unidadMedida: l.unidad!,
+  })}`
 }
 
 // ---------------------------------------------------------------------------

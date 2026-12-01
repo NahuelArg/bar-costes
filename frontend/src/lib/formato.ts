@@ -26,6 +26,16 @@ export function describirFormato(a: {
   contenidoPorUnidad: number
   unidadMedida: UnidadMedida
 }): string {
+  // Casos que se leen mejor con palabras:
+  // "Kilo 1 kg" (producto al peso) -> "Al peso (por kilo)"
+  if (a.formato.trim().toLowerCase() === 'kilo' && a.unidadesPorFormato === 1
+      && a.contenidoPorUnidad === 1 && a.unidadMedida === 'KG') {
+    return 'Al peso (por kilo)'
+  }
+  // "Retráctil 25 × 1 unidad" -> "Retráctil 25 unidades"
+  if (a.unidadMedida === 'UNID' && a.contenidoPorUnidad === 1) {
+    return `${a.formato} ${cantidadConUnidad(a.unidadesPorFormato, 'UNID')}`
+  }
   const contenido = cantidadConUnidad(a.contenidoPorUnidad, a.unidadMedida)
   return a.unidadesPorFormato === 1
     ? `${a.formato} ${contenido}`
