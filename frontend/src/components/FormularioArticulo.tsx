@@ -23,11 +23,17 @@ const UNIDADES: { valor: UnidadMedida; texto: string }[] = [
  * Inputs "controlados" (controlled inputs): el valor de cada campo vive en el
  * estado de React (useState) y el input solo lo muestra.
  */
-export function FormularioArticulo({ onCreado }: { onCreado: (a: Articulo) => void }) {
+export function FormularioArticulo({
+  onCreado,
+  idProductoInicial,
+}: {
+  onCreado: (a: Articulo) => void
+  idProductoInicial?: number // si se llega desde un producto concreto, viene ya elegido
+}) {
   const productos = useProductos()
   const crear = useCrearArticulo()
 
-  const [idProducto, setIdProducto] = useState('')
+  const [idProducto, setIdProducto] = useState(idProductoInicial ? String(idProductoInicial) : '')
   const [formato, setFormato] = useState('')
   const [unidades, setUnidades] = useState('1')
   const [contenido, setContenido] = useState('')
@@ -88,7 +94,7 @@ export function FormularioArticulo({ onCreado }: { onCreado: (a: Articulo) => vo
 
       <Campo
         etiqueta="Formato"
-        placeholder="Caja, Botella, Bolsa…"
+        placeholder="Pieza, Caja, Sobre, Barril…"
         value={formato}
         onChange={(e) => setFormato(e.target.value)}
         maxLength={30}

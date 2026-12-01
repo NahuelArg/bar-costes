@@ -105,7 +105,9 @@ function Ofertas({ idProducto }: { idProducto: number }) {
         {datos && datos.filas.length === 0 && (
           <div className="tarjeta vacio">
             <p>Este producto aún no tiene precios vigentes.</p>
-            <Link className="boton" to="/precio">Añadir precio</Link>
+            {/* Pasamos el producto: el alta de precio mostrará solo sus artículos o,
+                si no tiene ninguno, abrirá directamente el formulario para crearlo. */}
+            <Link className="boton" to={`/precio?producto=${datos.idProducto}`}>Añadir precio</Link>
           </div>
         )}
 

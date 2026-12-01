@@ -31,6 +31,8 @@ export function AltaPrecioPage() {
   const [importe, setImporte] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [creandoArticulo, setCreandoArticulo] = useState(false)
+  // Si se llega desde un producto (/precio?producto=7), solo se ofrecen SUS artículos.
+  const [idProductoFiltro, setIdProductoFiltro] = useState(numeroONada(params.get('producto')))
   const [guardado, setGuardado] = useState<Precio>()
 
   // useRef: referencia directa al <input> del DOM, para poder darle el foco.
@@ -41,6 +43,15 @@ export function AltaPrecioPage() {
   useEffect(() => {
     if (idArticulo && idProveedor) refImporte.current?.focus()
   }, [idArticulo, idProveedor])
+
+  // Producto sin ningún artículo: no hay nada que elegir, así que abrimos directamente
+  // el formulario de crear artículo (con el producto ya puesto). Evita el callejón sin salida.
+  const productoSinArticulos =
+    idProductoFiltro !== undefined && articulos.isSuccess &&
+    !articulos.data.some((a) => a.idProducto === idProductoFiltro)
+  useEffect(() => {
+    if (productoSinArticulos) setCreandoArticulo(true)
+  }, [productoSinArticulos])
 
   const articulo = articulos.data?.find((a) => a.id === idArticulo)
   const importeNum = parsearImporte(importe)
@@ -65,13 +76,20 @@ export function AltaPrecioPage() {
   }
 
   const articulosFiltrados = (articulos.data ?? [])
+    .filter((a) => idProductoFiltro === undefined || a.idProducto === idProductoFiltro)
     .filter((a) => coincide(`${a.nombreProducto} ${a.formato}`, busqueda))
     .sort((a, b) => a.nombreProducto.localeCompare(b.nombreProducto, 'es'))
 
   return (
     <>
       <Cabecera titulo="Nuevo precio" />
-      <form className="contenido" onSubmit={guardar} noValidate>
+      {/*
+        OJO: esto es un <div> y NO un <form>. Dentro va FormularioArticulo, que es otro
+        <form>, y HTML no permite formularios anidados: al pulsar "Crear artículo" el
+        navegador enviaba el formulario de fuera y recargaba la página (se perdía todo).
+        El <form> del precio envuelve solo importe, fecha y Guardar (más abajo).
+      */}
+      <div className="contenido">
         {guardado && (
           // aria-live="polite": el lector de pantalla anuncia el mensaje cuando aparece.
           <div className="mensaje exito" aria-live="polite">
@@ -97,7 +115,12 @@ export function AltaPrecioPage() {
             </button>
           ) : creandoArticulo ? (
             <div className="tarjeta">
+              <p className="secundario" style={{ marginTop: 0 }}>
+                El precio se pone a un <strong>artículo</strong>: el formato en que lo compras
+                (p. ej. «Pieza 7 KG» o «Sobre 500 G» de jamón). Créalo y queda elegido.
+              </p>
               <FormularioArticulo
+                idProductoInicial={idProductoFiltro}
                 onCreado={(nuevo) => {
                   setIdArticulo(nuevo.id) // el artículo recién creado queda elegido
                   setCreandoArticulo(false)
@@ -131,8 +154,16 @@ export function AltaPrecioPage() {
                   </li>
                 ))}
               </ul>
+              {idProductoFiltro !== undefined && (
+                <button type="button" className="boton secundario-btn" onClick={() => setIdProductoFiltro(undefined)}>
+                  Ver artículos de todos los productos
+                </button>
+              )}
               {articulos.isSuccess && articulosFiltrados.length === 0 && (
-                <p className="vacio">No hay artículos que coincidan.</p>
+                <p className="vacio">
+                  No hay artículos que coincidan. Recuerda: el precio va en un artículo
+                  (formato de compra), no en el producto. Si aún no existe, créalo abajo.
+                </p>
               )}
               <button type="button" className="boton secundario-btn" onClick={() => setCreandoArticulo(true)}>
                 ＋ Crear artículo nuevo
@@ -158,7 +189,8 @@ export function AltaPrecioPage() {
           />
         )}
 
-        {/* IMPORTE + FECHA */}
+        {/* IMPORTE + FECHA + GUARDAR: el único <form> de esta pantalla (aparte del de artículo). */}
+        <form className="contenido" style={{ padding: 0 }} onSubmit={guardar} noValidate>
         <label className="campo">
           <span>Importe del formato (€)</span>
           <input
@@ -194,7 +226,8 @@ export function AltaPrecioPage() {
             {crear.isPending ? 'Guardando…' : '③ Guardar precio'}
           </button>
         </div>
-      </form>
+        </form>
+      </div>
     </>
   )
 }
