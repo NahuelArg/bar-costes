@@ -13,6 +13,7 @@ import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.core.JsonValue;
 import com.anthropic.errors.AnthropicException;
+import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.models.beta.AnthropicBeta;
 import com.anthropic.models.beta.messages.BetaBase64ImageSource;
 import com.anthropic.models.beta.messages.BetaBase64PdfSource;
@@ -132,11 +133,9 @@ public class ClaudeLectorDocumentos implements LectorDocumentos {
         try {
             respuesta = cliente().beta().messages().create(params);
         } catch (AnthropicException e) {
-            // Red caída, clave inválida, límite de uso... Se registra el detalle técnico
-            // en el log y al usuario se le da un mensaje comprensible.
+            // El detalle técnico va al log; al usuario, un mensaje que diga QUÉ HACER.
             log.warn("Error llamando a la API de Claude: {}", e.getMessage());
-            throw new ServicioNoDisponibleException(
-                    "No se ha podido contactar con el servicio de lectura. Inténtalo de nuevo en un momento.");
+            throw new ServicioNoDisponibleException(mensajeParaUsuario(e));
         }
 
         // Comprobar SIEMPRE por qué terminó la respuesta antes de leer el contenido.
@@ -154,6 +153,39 @@ public class ClaudeLectorDocumentos implements LectorDocumentos {
         log.info("Documento leído con {}: {} tokens de entrada, {} de salida",
                 modelo, respuesta.usage().inputTokens(), respuesta.usage().outputTokens());
         return jsonMapper.readValue(json, LecturaIa.class);
+    }
+
+    /**
+     * Traduce un error de la API a un mensaje útil. No es lo mismo "sin saldo" (reintentar
+     * no sirve: hay que pagar) que "servicio saturado" (reintentar en un rato sí sirve).
+     *
+     * AnthropicServiceException = la API respondió con un código de error HTTP.
+     * Cualquier otra AnthropicException (AnthropicIoException...) = no hubo respuesta: red o timeout.
+     */
+    static String mensajeParaUsuario(AnthropicException e) {
+        if (e instanceof AnthropicServiceException s) {
+            return mensajePorEstado(s.statusCode(), String.valueOf(s.getMessage()));
+        }
+        return "No hay conexión con el servicio de lectura. Comprueba internet e inténtalo de nuevo.";
+    }
+
+    /** Función pura (fácil de probar): código HTTP + texto del error -> mensaje para el usuario. */
+    static String mensajePorEstado(int estado, String detalle) {
+        // La falta de saldo llega como 400 "invalid_request_error", sin un tipo propio: no hay
+        // más remedio que mirar el texto. Si algún día cambia la frase, caerá en el mensaje genérico.
+        if (estado == 402 || detalle.toLowerCase().contains("credit balance")) {
+            return "La cuenta de la API de Claude no tiene saldo. Añade créditos en console.anthropic.com "
+                    + "(Settings → Billing) y vuelve a intentarlo.";
+        }
+        return switch (estado) {
+            case 401 -> "La clave de la API no es válida. Revisa la variable ANTHROPIC_API_KEY.";
+            case 403 -> "La clave de la API no tiene permiso para este modelo. Revisa la cuenta en console.anthropic.com.";
+            case 413 -> "El archivo es demasiado grande para leerlo. Prueba con una foto más pequeña o menos páginas.";
+            case 429 -> "Demasiadas lecturas seguidas. Espera un minuto y vuelve a intentarlo.";
+            case 500, 502, 503, 504, 529 -> "El servicio de lectura está saturado o caído ahora mismo. Inténtalo en unos minutos.";
+            default -> "El servicio de lectura ha devuelto un error (código " + estado + "). Inténtalo de nuevo o "
+                    + "apunta los precios a mano.";
+        };
     }
 
     /** Imagen o PDF codificado en Base64 (texto), que es como viaja dentro del JSON de la petición. */
