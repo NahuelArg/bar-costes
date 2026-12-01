@@ -86,6 +86,9 @@ export function AltaPrecioPage() {
     <>
       <Cabecera titulo="Nuevo precio" />
       <div className="contenido" style={{ paddingBottom: 0 }}>
+        <Link to="/leer" className="boton secundario-btn" style={{ marginBottom: 12 }}>
+          📷 ¿Tienes el ticket entero? Léelo con una foto
+        </Link>
         <Ayuda>
           Con el ticket en la mano: <strong>① toca lo que compraste</strong>, <strong>② dónde</strong> y
           <strong> ③ escribe lo que pagaste</strong> (el total con IVA). La fecha es hoy; cámbiala solo si

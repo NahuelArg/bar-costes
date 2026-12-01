@@ -26,6 +26,10 @@ public interface PrecioRepository extends JpaRepository<Precio, Integer> {
 
     long countByArticuloId(Integer idArticulo);
 
+    /** Precio ya apuntado para ese artículo, proveedor y día (para actualizarlo en vez de duplicarlo). */
+    java.util.Optional<Precio> findByArticuloIdAndProveedorIdAndFecha(Integer idArticulo, Integer idProveedor,
+                                                                      LocalDate fecha);
+
     long countByProveedorId(Integer idProveedor);
 
     /*

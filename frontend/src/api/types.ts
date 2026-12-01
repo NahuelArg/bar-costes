@@ -179,3 +179,54 @@ export interface Escandallo {
   margen: number | null
   foodCost: number | null
 }
+
+// ----- Lectura de tickets y facturas con IA -----
+
+export interface LineaLeida {
+  descripcion: string
+  idArticulo: number | null
+  idProducto: number | null
+  nombreProducto: string | null
+  envase: string | null
+  unidadesPorFormato: number
+  contenidoPorUnidad: number | null
+  unidadMedida: UnidadMedida | null
+  precioSinIva: number
+  ivaPorcentaje: number
+  idTipoIva: number | null
+  importeConIva: number
+  dudas: string | null
+}
+
+export interface Lectura {
+  proveedorLeido: string | null
+  idProveedor: number | null
+  fecha: string | null
+  lineas: LineaLeida[]
+}
+
+export interface ConfirmarLecturaRequest {
+  proveedor: { id: number | null; nombreNuevo: string | null; tipoNuevo: TipoProveedor | null }
+  fecha: string
+  lineas: {
+    idArticulo: number | null
+    nuevoFormato: {
+      idProducto: number | null
+      nombreProductoNuevo: string | null
+      idTipoIva: number | null
+      envase: string
+      unidadesPorFormato: number
+      contenidoPorUnidad: number
+      unidadMedida: UnidadMedida
+    } | null
+    importe: number
+  }[]
+}
+
+export interface ConfirmarLecturaResponse {
+  preciosNuevos: number
+  preciosActualizados: number
+  formatosCreados: number
+  productosCreados: number
+  proveedorCreado: boolean
+}

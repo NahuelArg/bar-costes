@@ -16,6 +16,7 @@ import type {
   Articulo, ArticuloRequest, Comparador, Precio, PrecioRequest, Producto,
   ProductoRequest, Proveedor, ProveedorRequest, Racion, RacionRequest, TipoIva,
   Elaboracion, ElaboracionRequest, Escandallo, IngredienteRequest,
+  ConfirmarLecturaRequest, ConfirmarLecturaResponse, Lectura,
 } from './types'
 
 // Claves centralizadas: evita erratas como ['producto'] vs ['productos'].
@@ -254,5 +255,25 @@ export function usePrecios(filtros: { idArticulo?: number; idProveedor?: number 
   return useQuery({
     queryKey: ['precios', filtros.idArticulo ?? null, filtros.idProveedor ?? null],
     queryFn: () => api.get<Precio[]>(`/api/precios?${params}`),
+  })
+}
+
+// ---------- Lectura de tickets con IA ----------
+
+/** Sube la foto o PDF y devuelve lo leído (no guarda nada todavía). */
+export function useLeerDocumento() {
+  return useMutation({
+    mutationFn: ({ archivo, nombre }: { archivo: Blob; nombre: string }) =>
+      api.subir<Lectura>('/api/lecturas', 'archivo', archivo, nombre),
+  })
+}
+
+/** Guarda lo revisado: puede crear proveedor, productos, formatos y precios a la vez. */
+export function useConfirmarLectura() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({
+    mutationFn: (datos: ConfirmarLecturaRequest) =>
+      api.post<ConfirmarLecturaResponse>('/api/lecturas/confirmar', datos),
+    onSuccess: invalidar,
   })
 }

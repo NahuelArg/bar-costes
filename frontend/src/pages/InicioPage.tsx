@@ -33,11 +33,18 @@ export function InicioPage() {
         )}
 
         <nav className="accesos" aria-label="Acciones principales">
-          <Link to="/precio" className="acceso principal-acceso">
+          <Link to="/leer" className="acceso principal-acceso">
+            <span className="acceso-icono" aria-hidden="true">📷</span>
+            <span>
+              <strong>Leer un ticket con foto</strong>
+              <span className="secundario">Haz una foto a la factura y se apuntan los precios solos</span>
+            </span>
+          </Link>
+          <Link to="/precio" className="acceso">
             <span className="acceso-icono" aria-hidden="true">🧾</span>
             <span>
-              <strong>Apuntar lo que he pagado</strong>
-              <span className="secundario">Con el ticket o la factura en la mano</span>
+              <strong>Apuntar un precio a mano</strong>
+              <span className="secundario">Para un producto suelto</span>
             </span>
           </Link>
           <Link to="/comparar" className="acceso">

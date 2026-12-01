@@ -147,6 +147,30 @@ public class GlobalExceptionHandler {
                 "La operación entra en conflicto con datos existentes (registro duplicado o referencia no válida)");
     }
 
+    // ---------- Lectura de documentos con IA ----------
+
+    @ExceptionHandler(com.barcostes.bar_costes.lectura.ArchivoNoValidoException.class)
+    public ProblemDetail archivoNoValido(com.barcostes.bar_costes.lectura.ArchivoNoValidoException ex) {
+        return problema(HttpStatus.BAD_REQUEST, "Archivo no válido", ex.getMessage());
+    }
+
+    /** El archivo supera spring.servlet.multipart.max-file-size: 413 Content Too Large. */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ProblemDetail archivoGrande(org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
+        return problema(HttpStatus.PAYLOAD_TOO_LARGE, "Archivo demasiado grande",
+                "El archivo es demasiado grande. Prueba con una foto más pequeña o un PDF de menos páginas.");
+    }
+
+    @ExceptionHandler(com.barcostes.bar_costes.lectura.LecturaFallidaException.class)
+    public ProblemDetail lecturaFallida(com.barcostes.bar_costes.lectura.LecturaFallidaException ex) {
+        return problema(HttpStatus.UNPROCESSABLE_CONTENT, "No se ha podido leer", ex.getMessage());
+    }
+
+    @ExceptionHandler(ServicioNoDisponibleException.class)
+    public ProblemDetail servicioNoDisponible(ServicioNoDisponibleException ex) {
+        return problema(HttpStatus.SERVICE_UNAVAILABLE, "Servicio no disponible", ex.getMessage());
+    }
+
     private static ProblemDetail problema(HttpStatus status, String titulo, String detalle) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(status, detalle);
         pd.setTitle(titulo);

@@ -45,7 +45,11 @@ async function peticion<T>(url: string, init?: RequestInit): Promise<T> {
   try {
     respuesta = await fetch(url, {
       ...init,
-      headers: { 'Content-Type': 'application/json', ...init?.headers },
+      // Con FormData (subida de archivos) NO se pone Content-Type: el navegador lo pone
+      // solo con el "boundary" que separa las partes (multipart/form-data; boundary=...).
+      headers: init?.body instanceof FormData
+        ? init?.headers
+        : { 'Content-Type': 'application/json', ...init?.headers },
     })
   } catch {
     // fetch solo lanza si no hubo respuesta: sin red o backend apagado.
@@ -73,4 +77,10 @@ export const api = {
   put: <T>(url: string, cuerpo: unknown) =>
     peticion<T>(url, { method: 'PUT', body: JSON.stringify(cuerpo) }),
   delete: (url: string) => peticion<void>(url, { method: 'DELETE' }),
+  /** Sube un archivo como multipart/form-data en el campo indicado. */
+  subir: <T>(url: string, campo: string, archivo: Blob, nombre: string) => {
+    const datos = new FormData()
+    datos.append(campo, archivo, nombre)
+    return peticion<T>(url, { method: 'POST', body: datos })
+  },
 }

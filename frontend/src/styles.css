@@ -691,6 +691,62 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
   gap: 6px;
 }
 
+/* ---------- Leer ticket ---------- */
+
+.acceso.deshabilitado {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* Barra de progreso indeterminada: indica "trabajando" sin saber cuánto falta. */
+.barra-progreso {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--color-borde) 0%, var(--color-primario) 50%, var(--color-borde) 100%);
+  background-size: 200% 100%;
+  animation: progreso 1.2s linear infinite;
+}
+
+@keyframes progreso {
+  from { background-position: 200% 0; }
+  to { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra-progreso { animation: none; }
+}
+
+.linea-lectura {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.linea-lectura.incompleta {
+  border-color: var(--color-aviso-texto);
+}
+
+.linea-lectura.descartada {
+  opacity: 0.6;
+}
+
+/* Casilla grande: zona táctil de toda la fila. */
+.incluir {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.incluir input {
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  flex-shrink: 0;
+  accent-color: var(--color-primario);
+}
+
 /* ---------- Ayuda ---------- */
 
 .ayuda {
@@ -789,6 +845,11 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 
   .barra-accion {
     bottom: 0;
+  }
+
+  /* En la revisión del ticket, una línea por fila: los formularios se leen mejor. */
+  .lista.lista-lectura {
+    grid-template-columns: minmax(0, 760px);
   }
 
   /* Nombre de la app arriba del menú lateral (en móvil no se muestra). */
