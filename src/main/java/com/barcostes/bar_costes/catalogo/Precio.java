@@ -1,0 +1,71 @@
+package com.barcostes.bar_costes.catalogo;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+
+/**
+ * Lo que cuesta un articulo en un proveedor en una fecha concreta.
+ *
+ * Guardamos un histórico (una fila por fecha) en lugar de sobrescribir el precio:
+ * así podremos ver cómo evoluciona el coste y comparar proveedores.
+ *
+ * Es una "tabla de unión con datos" (association entity): une Articulo y Proveedor
+ * y además guarda fecha e importe. Por eso tiene dos @ManyToOne.
+ */
+@Entity
+@Table(name = "precio",
+        // Documenta en el código la restricción UNIQUE que ya existe en la migración V1.
+        // No la crea (ddl-auto=validate); sirve como documentación para quien lea la clase.
+        uniqueConstraints = @UniqueConstraint(columnNames = {"id_articulo", "id_proveedor", "fecha"}))
+public class Precio {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_precio")
+    private Integer id;
+
+    // Muchos precios -> un articulo (el mismo articulo tiene precios en varias fechas/proveedores).
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "id_articulo", nullable = false)
+    private Articulo articulo;
+
+    // Muchos precios -> un proveedor.
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "id_proveedor", nullable = false)
+    private Proveedor proveedor;
+
+    // LocalDate = fecha sin hora ni zona horaria; se mapea a la columna DATE.
+    @Column(name = "fecha", nullable = false)
+    private LocalDate fecha;
+
+    // Dinero siempre en BigDecimal. NUMERIC(10,2) = hasta 8 enteros y 2 decimales.
+    @Column(name = "importe", nullable = false, precision = 10, scale = 2)
+    private BigDecimal importe;
+
+    protected Precio() {
+    }
+
+    public Precio(Articulo articulo, Proveedor proveedor, LocalDate fecha, BigDecimal importe) {
+        this.articulo = articulo;
+        this.proveedor = proveedor;
+        this.fecha = fecha;
+        this.importe = importe;
+    }
+
+    public Integer getId() { return id; }
+    public Articulo getArticulo() { return articulo; }
+    public Proveedor getProveedor() { return proveedor; }
+    public LocalDate getFecha() { return fecha; }
+    public BigDecimal getImporte() { return importe; }
+}

@@ -1,0 +1,57 @@
+package com.barcostes.bar_costes.catalogo;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.barcostes.bar_costes.comun.RecursoNoEncontradoException;
+import com.barcostes.bar_costes.comun.ReferenciaInvalidaException;
+
+@Service
+public class ArticuloService {
+
+    private final ArticuloRepository repository;
+    private final ProductoRepository productoRepository;
+
+    public ArticuloService(ArticuloRepository repository, ProductoRepository productoRepository) {
+        this.repository = repository;
+        this.productoRepository = productoRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<ArticuloResponse> listar() {
+        // findAll() usa @EntityGraph: articulos + productos en una sola consulta.
+        // La conversión a DTO ocurre DENTRO de la transacción, así que es seguro
+        // leer el producto aunque la relación sea LAZY.
+        return repository.findAll().stream()
+                .map(ArticuloResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ArticuloResponse obtener(Integer id) {
+        // Aquí el id viene en la URL (/api/articulos/{id}): si no existe, el recurso
+        // pedido no existe -> 404 Not Found.
+        return repository.findById(id)
+                .map(ArticuloResponse::from)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el articulo con id " + id));
+    }
+
+    @Transactional
+    public ArticuloResponse crear(ArticuloRequest request) {
+        // Aquí el id viene en el CUERPO: la URL (/api/articulos) sí existe, lo que está
+        // mal son los datos enviados -> 400 Bad Request. Esa es la diferencia con obtener().
+        Producto producto = productoRepository.findById(request.idProducto())
+                .orElseThrow(() -> new ReferenciaInvalidaException("idProducto",
+                        "No existe el producto con id " + request.idProducto()));
+
+        Articulo articulo = repository.save(new Articulo(
+                producto,
+                request.formato().trim(),
+                request.unidadesPorFormato(),
+                request.contenidoPorUnidad(),
+                request.unidadMedida()));
+        return ArticuloResponse.from(articulo);
+    }
+}
