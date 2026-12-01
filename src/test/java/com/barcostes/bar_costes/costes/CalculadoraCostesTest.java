@@ -19,6 +19,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import com.barcostes.bar_costes.catalogo.Articulo;
 import com.barcostes.bar_costes.catalogo.Precio;
 import com.barcostes.bar_costes.catalogo.Proveedor;
+import com.barcostes.bar_costes.catalogo.Racion;
 import com.barcostes.bar_costes.catalogo.TipoProveedor;
 import com.barcostes.bar_costes.catalogo.UnidadMedida;
 
@@ -215,6 +216,72 @@ class CalculadoraCostesTest {
         @Test
         void historialVacioNoTieneVigente() {
             assertThat(CalculadoraCostes.precioVigente(List.of(), LocalDate.parse("2026-12-01"))).isEmpty();
+        }
+    }
+
+    /**
+     * Rendimiento (yield): cuántas raciones salen de un formato y cuánto cuesta cada una,
+     * descontando la merma estimada. Ejemplo base: barril de 50 L a 110,00 EUR.
+     */
+    @Nested
+    class Raciones {
+
+        private final BigDecimal barril = bd("50");      // 50 L (ya en unidad base)
+        private final BigDecimal importe = bd("110.00");
+        private final BigDecimal cana = new Racion(null, "Caña", bd("500"), ML).cantidadEnUnidadBase();     // 0.5 L
+        private final BigDecimal zurito = new Racion(null, "Zurito", bd("350"), ML).cantidadEnUnidadBase(); // 0.35 L
+
+        @Test
+        void laRacionSeConvierteALaUnidadBase() {
+            assertThat(cana).isEqualByComparingTo("0.5");
+            assertThat(zurito).isEqualByComparingTo("0.35");
+        }
+
+        @Test
+        void sinMermaSalenCienCanasAUnoDiez() {
+            assertThat(CalculadoraCostes.cantidadUtil(barril, BigDecimal.ZERO)).isEqualByComparingTo("50");
+            assertThat(CalculadoraCostes.racionesPorFormato(barril, cana)).isEqualTo(100);
+            assertThat(CalculadoraCostes.costePorRacion(importe, barril, cana, BigDecimal.ZERO))
+                    .isEqualTo(bd("1.1000"));
+        }
+
+        @Test
+        void conMermaDelOchoPorCientoSalenNoventaYDosCanas() {
+            BigDecimal merma = bd("8");
+            BigDecimal util = CalculadoraCostes.cantidadUtil(barril, merma);
+
+            assertThat(util).isEqualByComparingTo("46");                                           // 50 * 0.92
+            assertThat(CalculadoraCostes.cantidadMermada(barril, merma)).isEqualByComparingTo("4"); // 50 * 0.08
+            assertThat(CalculadoraCostes.racionesPorFormato(util, cana)).isEqualTo(92);
+            // 110 * 0.5 / 46 = 1.19565... -> la merma encarece cada caña de 1.10 a 1.20
+            assertThat(CalculadoraCostes.costePorRacion(importe, barril, cana, merma)).isEqualTo(bd("1.1957"));
+        }
+
+        @Test
+        void zuritosSeCuentanSoloLosCompletos() {
+            // 50 / 0.35 = 142.86 -> 142 completos; con 8 %: 46 / 0.35 = 131.43 -> 131
+            assertThat(CalculadoraCostes.racionesPorFormato(barril, zurito)).isEqualTo(142);
+            assertThat(CalculadoraCostes.racionesPorFormato(
+                    CalculadoraCostes.cantidadUtil(barril, bd("8")), zurito)).isEqualTo(131);
+        }
+
+        @Test
+        void elCostePorRacionEsProporcionalNoPorRacionesEnteras() {
+            // 110 * 0.35 / 46 = 0.83696 -> 0.8370 (y no 110 / 131 = 0.8397): el sobrante de
+            // un barril no se tira, se sirve mezclado con cañas, así que se reparte proporcionalmente.
+            assertThat(CalculadoraCostes.costePorRacion(importe, barril, zurito, bd("8"))).isEqualTo(bd("0.8370"));
+        }
+
+        @Test
+        void costePorRacionConIva() {
+            // 110 * 1.21 = 133.10; * 0.5 / 46 = 1.44674 -> 1.4467
+            assertThat(CalculadoraCostes.costePorRacion(
+                    CalculadoraCostes.conIva(importe, bd("21")), barril, cana, bd("8"))).isEqualTo(bd("1.4467"));
+        }
+
+        @Test
+        void mermaConDecimales() {
+            assertThat(CalculadoraCostes.cantidadUtil(barril, bd("2.5"))).isEqualByComparingTo("48.75");
         }
     }
 }

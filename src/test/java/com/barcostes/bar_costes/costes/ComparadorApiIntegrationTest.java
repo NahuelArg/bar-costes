@@ -2,7 +2,9 @@ package com.barcostes.bar_costes.costes;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -103,6 +105,72 @@ class ComparadorApiIntegrationTest {
                 .andExpect(jsonPath("$.filas[3].unidadBase").value("UNID"))
                 .andExpect(jsonPath("$.filas[3].costePorUnidadBase").value(0.50))
                 .andExpect(jsonPath("$.filas[3].masBarato").value(true));
+    }
+
+    /**
+     * Caso real: barril de 50 L de cerveza tirada a 110 EUR, merma estimada 8 %,
+     * caña de 50 cl y zurito de 35 cl.
+     */
+    @Test
+    void barrilDeCervezaTiradaCalculaCanasZuritosYMerma() throws Exception {
+        int producto = crear("/api/productos", """
+                {"nombre": "Cerveza tirada", "idTipoIva": 3}""");   // IVA 21 %
+        int proveedor = crear("/api/proveedores", """
+                {"nombre": "Distribuidora", "tipo": "MAYORISTA"}""");
+        int barril = articulo(producto, "Barril", 1, "50", "L");
+        precio(barril, proveedor, "2026-11-30", "110.00");
+
+        mvc.perform(put("/api/productos/" + producto + "/merma")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"mermaPorcentaje\": 8}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mermaPorcentaje").value(8));
+        crear("/api/productos/" + producto + "/raciones", """
+                {"nombre": "Zurito", "cantidad": 350, "unidadMedida": "ML"}""");
+        crear("/api/productos/" + producto + "/raciones", """
+                {"nombre": "Caña", "cantidad": 500, "unidadMedida": "ML"}""");
+
+        mvc.perform(get("/api/productos/" + producto + "/comparador"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mermaPorcentaje").value(8))
+                .andExpect(jsonPath("$.filas[0].costePorUnidadBase").value(2.20))
+                .andExpect(jsonPath("$.filas[0].cantidadFormato").value(50))
+                .andExpect(jsonPath("$.filas[0].cantidadMermada").value(4))
+                // Ordenadas de mayor a menor: la caña primero
+                .andExpect(jsonPath("$.filas[0].raciones[0].nombre").value("Caña"))
+                .andExpect(jsonPath("$.filas[0].raciones[0].racionesPorFormato").value(92))
+                .andExpect(jsonPath("$.filas[0].raciones[0].costePorRacion").value(1.20))
+                .andExpect(jsonPath("$.filas[0].raciones[0].costePorRacionConIva").value(1.45))
+                .andExpect(jsonPath("$.filas[0].raciones[1].nombre").value("Zurito"))
+                .andExpect(jsonPath("$.filas[0].raciones[1].racionesPorFormato").value(131))
+                .andExpect(jsonPath("$.filas[0].raciones[1].costePorRacion").value(0.84))
+                .andExpect(jsonPath("$.filas[0].raciones[1].costePorRacionConIva").value(1.01));
+    }
+
+    @Test
+    void racionesValidanDuplicadosBorradoYMerma() throws Exception {
+        int producto = crear("/api/productos", """
+                {"nombre": "Vino", "idTipoIva": 3}""");
+        String url = "/api/productos/" + producto + "/raciones";
+        int copa = crear(url, """
+                {"nombre": "Copa", "cantidad": 150, "unidadMedida": "ML"}""");
+
+        // Mismo nombre (sin distinguir mayúsculas) -> 409
+        mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\": \"copa\", \"cantidad\": 100, \"unidadMedida\": \"ML\"}"))
+                .andExpect(status().isConflict());
+
+        // Merma del 100 % -> 400 (dejaría el coste por ración en una división por cero)
+        mvc.perform(put("/api/productos/" + producto + "/merma")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"mermaPorcentaje\": 100}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores[0].campo").value("mermaPorcentaje"));
+
+        // Borrar la ración desde OTRO producto -> 404 (no se puede borrar lo ajeno)
+        mvc.perform(delete("/api/productos/999999/raciones/" + copa)).andExpect(status().isNotFound());
+
+        // Borrado correcto -> 204 y desaparece del listado
+        mvc.perform(delete(url + "/" + copa)).andExpect(status().isNoContent());
+        mvc.perform(get(url)).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
     }
 
     @Test

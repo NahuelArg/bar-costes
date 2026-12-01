@@ -289,6 +289,58 @@ h1, h2, h3, p, span, strong, label, button {
   letter-spacing: 0.04em;
 }
 
+/* Rendimiento por raciones dentro de la tarjeta de oferta */
+.oferta .rendimiento {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--color-borde);
+}
+
+.fila-rendimiento {
+  display: flex;
+  flex-wrap: wrap; /* en 360 px, si no cabe, las cifras bajan a otra línea */
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+
+.fila-rendimiento .cifras {
+  font-variant-numeric: tabular-nums;
+}
+
+.resumen-desplegable {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fila-racion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.boton-icono {
+  min-width: 44px;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-error-texto);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+
 /* ---------- Formularios ---------- */
 
 .campo {

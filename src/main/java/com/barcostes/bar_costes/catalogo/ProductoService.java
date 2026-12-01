@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.barcostes.bar_costes.comun.RecursoNoEncontradoException;
 import com.barcostes.bar_costes.comun.ReferenciaInvalidaException;
 
 /**
@@ -47,6 +48,19 @@ public class ProductoService {
 
         // trim() quita espacios al principio y al final ("  Cerveza " -> "Cerveza").
         Producto producto = repository.save(new Producto(request.nombre().trim(), tipoIva));
+        return ProductoResponse.from(producto);
+    }
+
+    /**
+     * Cambia la merma estimada. No hace falta llamar a save(): la entidad leída con
+     * findById está "gestionada" (managed) por Hibernate dentro de la transacción, y al
+     * terminar el método detecta el cambio y hace el UPDATE solo (dirty checking).
+     */
+    @Transactional
+    public ProductoResponse cambiarMerma(Integer idProducto, MermaRequest request) {
+        Producto producto = repository.findById(idProducto)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el producto con id " + idProducto));
+        producto.cambiarMerma(request.mermaPorcentaje());
         return ProductoResponse.from(producto);
     }
 }

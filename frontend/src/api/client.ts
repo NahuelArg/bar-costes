@@ -61,6 +61,8 @@ async function peticion<T>(url: string, init?: RequestInit): Promise<T> {
       problema.errores ?? [],
     )
   }
+  // 204 No Content (p. ej. tras un DELETE) no trae cuerpo: respuesta.json() fallaría.
+  if (respuesta.status === 204) return undefined as T
   return respuesta.json() as Promise<T>
 }
 
@@ -68,4 +70,7 @@ export const api = {
   get: <T>(url: string) => peticion<T>(url),
   post: <T>(url: string, cuerpo: unknown) =>
     peticion<T>(url, { method: 'POST', body: JSON.stringify(cuerpo) }),
+  put: <T>(url: string, cuerpo: unknown) =>
+    peticion<T>(url, { method: 'PUT', body: JSON.stringify(cuerpo) }),
+  delete: (url: string) => peticion<void>(url, { method: 'DELETE' }),
 }

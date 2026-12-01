@@ -14,6 +14,25 @@ export interface Producto {
   id: number
   nombre: string
   ivaPorcentaje: number
+  mermaPorcentaje: number
+}
+
+/** Cantidad en que se sirve un producto: "Caña" 500 ML, "Zurito" 350 ML. */
+export interface Racion {
+  id: number
+  nombre: string
+  cantidad: number
+  unidadMedida: UnidadMedida
+}
+
+/** Rendimiento de una ración en un formato concreto (lo calcula el backend). */
+export interface RacionCalculada {
+  nombre: string
+  cantidad: number
+  unidadMedida: UnidadMedida
+  racionesPorFormato: number
+  costePorRacion: number
+  costePorRacionConIva: number
 }
 
 export interface Proveedor {
@@ -55,12 +74,16 @@ export interface FilaComparador {
   costePorUnidadBase: number
   costePorUnidadBaseConIva: number
   masBarato: boolean
+  cantidadFormato: number // contenido total en unidad base (barril: 50)
+  cantidadMermada: number // lo que se pierde por la merma (8 % de 50: 4)
+  raciones: RacionCalculada[]
 }
 
 export interface Comparador {
   idProducto: number
   nombreProducto: string
   ivaPorcentaje: number
+  mermaPorcentaje: number
   fechaReferencia: string
   filas: FilaComparador[]
 }
@@ -90,4 +113,10 @@ export interface PrecioRequest {
   idProveedor: number
   fecha: string
   importe: number
+}
+
+export interface RacionRequest {
+  nombre: string
+  cantidad: number
+  unidadMedida: UnidadMedida
 }

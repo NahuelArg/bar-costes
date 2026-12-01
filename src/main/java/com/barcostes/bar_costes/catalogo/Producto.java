@@ -1,5 +1,7 @@
 package com.barcostes.bar_costes.catalogo;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -26,6 +28,12 @@ public class Producto {
     @JoinColumn(name = "id_tipo_iva", nullable = false)
     private TipoIva tipoIva;
 
+    // Merma estimada en % (0 a <100). Ver V3__raciones_y_merma.sql.
+    // Se inicializa a 0 en Java igual que el DEFAULT de la BD, para que un producto
+    // recién creado con "new" tenga el mismo valor que tendría leído de la base de datos.
+    @Column(name = "merma_porcentaje", nullable = false, precision = 5, scale = 2)
+    private BigDecimal mermaPorcentaje = BigDecimal.ZERO;
+
     protected Producto(){}
 
     public Producto(String nombre, TipoIva tipoIva){
@@ -43,6 +51,19 @@ public class Producto {
 
     public TipoIva getTipoIva(){
         return tipoIva;
+    }
+
+    public BigDecimal getMermaPorcentaje(){
+        return mermaPorcentaje;
+    }
+
+    /**
+     * Método de negocio en lugar de un setter genérico: el nombre dice QUÉ cambia
+     * y es el único punto por el que se modifica la merma (encapsulación).
+     * La validación del rango la hacen el DTO (@DecimalMin/@DecimalMax) y el CHECK de la BD.
+     */
+    public void cambiarMerma(BigDecimal nuevaMerma){
+        this.mermaPorcentaje = nuevaMerma;
     }
 
 }

@@ -3,9 +3,12 @@ import { Link, useNavigate, useParams } from 'react-router'
 
 import { useComparador, useProductos } from '../api/hooks'
 import type { FilaComparador } from '../api/types'
+import { ConfiguracionRaciones } from '../components/ConfiguracionRaciones'
 import { Cabecera, Cargando, MensajeError } from '../components/ui'
 import { DIAS_AVISO_PRECIO } from '../config'
-import { coincide, describirFormato, diasEntre, formatearEuros, textoAntiguedad } from '../lib/formato'
+import {
+  coincide, describirFormato, diasEntre, formatearEuros, formatearNumero, textoAntiguedad,
+} from '../lib/formato'
 
 /**
  * Pantalla 1: Comparador.
@@ -112,7 +115,7 @@ function Ofertas({ idProducto }: { idProducto: number }) {
             <ul className="lista">
               {filas.map((f) => (
                 <li key={`${f.idArticulo}-${f.idProveedor}`}>
-                  <TarjetaOferta fila={f} hoy={datos!.fechaReferencia} />
+                  <TarjetaOferta fila={f} hoy={datos!.fechaReferencia} merma={datos!.mermaPorcentaje} />
                 </li>
               ))}
             </ul>
@@ -124,12 +127,16 @@ function Ofertas({ idProducto }: { idProducto: number }) {
             Precios vigentes a {datos.fechaReferencia}. IVA del producto: {datos.ivaPorcentaje} %.
           </p>
         )}
+
+        {/* Sin "key" ligado a la merma: si no, al guardarla el panel se volvería a montar
+            (y se cerraría) justo cuando el usuario sigue configurando raciones. */}
+        {datos && <ConfiguracionRaciones idProducto={datos.idProducto} merma={datos.mermaPorcentaje} />}
       </main>
     </>
   )
 }
 
-function TarjetaOferta({ fila, hoy }: { fila: FilaComparador; hoy: string }) {
+function TarjetaOferta({ fila, hoy, merma }: { fila: FilaComparador; hoy: string; merma: number }) {
   const dias = diasEntre(fila.fechaPrecio, hoy)
   const antiguo = dias > DIAS_AVISO_PRECIO
 
@@ -161,6 +168,28 @@ function TarjetaOferta({ fila, hoy }: { fila: FilaComparador; hoy: string }) {
           {formatearEuros(fila.costePorUnidadBaseConIva)} con IVA
         </span>
       </div>
+      {fila.raciones.length > 0 && (
+        <div className="rendimiento">
+          {merma > 0 && (
+            <span className="secundario">
+              Merma {formatearNumero(merma)} %: se pierden {formatearNumero(fila.cantidadMermada)} {fila.unidadBase}{' '}
+              de {formatearNumero(fila.cantidadFormato)} {fila.unidadBase}
+            </span>
+          )}
+          {fila.raciones.map((r) => (
+            <div key={r.nombre} className="fila-rendimiento">
+              <span>
+                <strong>{r.nombre}</strong>{' '}
+                <span className="secundario">{formatearNumero(r.cantidad)} {r.unidadMedida}</span>
+              </span>
+              <span className="cifras">
+                <strong>{r.racionesPorFormato}</strong> × <strong>{formatearEuros(r.costePorRacion)}</strong>
+                <span className="secundario"> ({formatearEuros(r.costePorRacionConIva)} con IVA)</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="acciones">
         <Link className="boton secundario-btn" to={urlActualizar}>
           Actualizar precio

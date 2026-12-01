@@ -14,7 +14,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import type {
   Articulo, ArticuloRequest, Comparador, Precio, PrecioRequest, Producto,
-  ProductoRequest, Proveedor, ProveedorRequest, TipoIva,
+  ProductoRequest, Proveedor, ProveedorRequest, Racion, RacionRequest, TipoIva,
 } from './types'
 
 // Claves centralizadas: evita erratas como ['producto'] vs ['productos'].
@@ -25,6 +25,7 @@ export const claves = {
   tiposIva: ['tipos-iva'] as const,
   comparador: (idProducto: number) => ['comparador', idProducto] as const,
   comparadores: ['comparador'] as const, // prefijo: invalida TODOS los comparadores
+  raciones: (idProducto: number) => ['raciones', idProducto] as const,
 }
 
 // ---------- Lecturas ----------
@@ -84,5 +85,52 @@ export function useCrearPrecio() {
     mutationFn: (datos: PrecioRequest) => api.post<Precio>('/api/precios', datos),
     // Un precio nuevo cambia los comparadores: los invalidamos todos.
     onSuccess: () => qc.invalidateQueries({ queryKey: claves.comparadores }),
+  })
+}
+
+// ---------- Raciones y merma ----------
+
+export const useRaciones = (idProducto: number) =>
+  useQuery({
+    queryKey: claves.raciones(idProducto),
+    queryFn: () => api.get<Racion[]>(`/api/productos/${idProducto}/raciones`),
+  })
+
+/**
+ * Raciones y merma cambian el cálculo del comparador de ESE producto, así que tras
+ * cada cambio invalidamos sus raciones y su comparador para que se recalculen.
+ */
+function useInvalidarProducto(idProducto: number) {
+  const qc = useQueryClient()
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: claves.raciones(idProducto) }),
+      qc.invalidateQueries({ queryKey: claves.comparador(idProducto) }),
+      qc.invalidateQueries({ queryKey: claves.productos }),
+    ])
+}
+
+export function useCrearRacion(idProducto: number) {
+  const invalidar = useInvalidarProducto(idProducto)
+  return useMutation({
+    mutationFn: (datos: RacionRequest) => api.post<Racion>(`/api/productos/${idProducto}/raciones`, datos),
+    onSuccess: invalidar,
+  })
+}
+
+export function useBorrarRacion(idProducto: number) {
+  const invalidar = useInvalidarProducto(idProducto)
+  return useMutation({
+    mutationFn: (idRacion: number) => api.delete(`/api/productos/${idProducto}/raciones/${idRacion}`),
+    onSuccess: invalidar,
+  })
+}
+
+export function useCambiarMerma(idProducto: number) {
+  const invalidar = useInvalidarProducto(idProducto)
+  return useMutation({
+    mutationFn: (mermaPorcentaje: number) =>
+      api.put<Producto>(`/api/productos/${idProducto}/merma`, { mermaPorcentaje }),
+    onSuccess: invalidar,
   })
 }

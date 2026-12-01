@@ -80,10 +80,56 @@ public final class CalculadoraCostes {
     public static BigDecimal costePorUnidadBaseConIva(BigDecimal importe, int unidadesPorFormato,
                                                       BigDecimal contenidoPorUnidad, UnidadMedida unidad,
                                                       BigDecimal porcentajeIva) {
-        BigDecimal factorIva = BigDecimal.ONE.add(porcentajeIva.divide(CIEN)); // 21 -> 1.21 (exacto)
-        BigDecimal importeConIva = importe.multiply(factorIva);
         BigDecimal cantidad = cantidadEnUnidadBase(unidadesPorFormato, contenidoPorUnidad, unidad);
-        return importeConIva.divide(cantidad, ESCALA_INTERNA, REDONDEO);
+        return conIva(importe, porcentajeIva).divide(cantidad, ESCALA_INTERNA, REDONDEO);
+    }
+
+    /** Importe con IVA, EXACTO (sin redondear): 110 con 21 % -> 133.10. */
+    public static BigDecimal conIva(BigDecimal importe, BigDecimal porcentajeIva) {
+        BigDecimal factorIva = BigDecimal.ONE.add(porcentajeIva.divide(CIEN)); // 21 -> 1.21 (exacto)
+        return importe.multiply(factorIva);
+    }
+
+    // ------------------------------------------------------------------
+    // Raciones y merma
+    // ------------------------------------------------------------------
+
+    /**
+     * Cantidad que realmente se vende tras la merma: cantidad * (1 - merma/100).
+     * Ejemplo: barril de 50 L con 8 % de merma -> 46 L útiles.
+     */
+    public static BigDecimal cantidadUtil(BigDecimal cantidadBase, BigDecimal mermaPorcentaje) {
+        return cantidadBase.multiply(BigDecimal.ONE.subtract(mermaPorcentaje.divide(CIEN)));
+    }
+
+    /** Cantidad que se pierde: 50 L con 8 % -> 4 L. */
+    public static BigDecimal cantidadMermada(BigDecimal cantidadBase, BigDecimal mermaPorcentaje) {
+        return cantidadBase.multiply(mermaPorcentaje.divide(CIEN));
+    }
+
+    /**
+     * Raciones COMPLETAS que salen de una cantidad: 46 L / 0.35 L = 131.43 -> 131.
+     * RoundingMode.DOWN trunca: medio zurito no se puede vender como zurito.
+     * longValueExact() lanza excepción si el resultado no cabe en un long, en vez de
+     * truncarlo en silencio como haría longValue().
+     */
+    public static long racionesPorFormato(BigDecimal cantidadUtil, BigDecimal racionBase) {
+        return cantidadUtil.divide(racionBase, 0, RoundingMode.DOWN).longValueExact();
+    }
+
+    /**
+     * Coste real de una ración = importe * ración / cantidad_útil.
+     * Ejemplo: barril 110 EUR, 50 L, merma 8 %, caña 0.5 L -> 110 * 0.5 / 46 = 1.1957.
+     *
+     * Es proporcional (no importe / raciones_enteras): lo que sobra de un barril no se
+     * tira, se sirve en otra medida (si de un barril salen cañas Y zuritos, el resto
+     * de unas completa las otras). Pásale el importe con IVA (conIva) para el coste con IVA.
+     * El backend impide merma >= 100, así que cantidad_útil nunca es 0.
+     */
+    public static BigDecimal costePorRacion(BigDecimal importe, BigDecimal cantidadBase,
+                                            BigDecimal racionBase, BigDecimal mermaPorcentaje) {
+        return importe.multiply(racionBase)
+                .divide(cantidadUtil(cantidadBase, mermaPorcentaje), ESCALA_INTERNA, REDONDEO);
     }
 
     /** Pasa un valor interno (4 decimales) al formato de presentación (2 decimales). */

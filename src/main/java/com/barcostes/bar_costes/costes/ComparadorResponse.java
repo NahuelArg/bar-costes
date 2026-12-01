@@ -22,6 +22,7 @@ public record ComparadorResponse(
         Integer idProducto,
         String nombreProducto,
         BigDecimal ivaPorcentaje,
+        BigDecimal mermaPorcentaje, // merma estimada del producto (0 si no se ha configurado)
         LocalDate fechaReferencia, // el "hoy" usado para elegir los precios vigentes
         List<FilaComparador> filas) {
 
@@ -46,6 +47,23 @@ public record ComparadorResponse(
             UnidadMedida unidadBase,          // KG, L o UNID: en qué se expresa el coste
             BigDecimal costePorUnidadBase,     // EUR por KG / L / UNID, sin IVA
             BigDecimal costePorUnidadBaseConIva,
-            boolean masBarato) {               // el más barato de su misma unidad base
+            boolean masBarato,                 // el más barato de su misma unidad base
+            // --- rendimiento ---
+            BigDecimal cantidadFormato,        // contenido total en unidad base (barril: 50 L)
+            BigDecimal cantidadMermada,        // lo que se pierde por la merma (8 % de 50 L: 4 L)
+            List<RacionCalculada> raciones) {  // vacía si el producto no tiene raciones de esa unidad
+    }
+
+    /**
+     * Rendimiento de una ración del producto en ESTE formato y proveedor.
+     * Ejemplo: Caña 500 ML -> 92 por barril, 1.20 EUR cada una (1.45 con IVA).
+     */
+    public record RacionCalculada(
+            String nombre,
+            BigDecimal cantidad,
+            UnidadMedida unidadMedida,
+            long racionesPorFormato,
+            BigDecimal costePorRacion,
+            BigDecimal costePorRacionConIva) {
     }
 }

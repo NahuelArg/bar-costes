@@ -18,9 +18,12 @@ import com.barcostes.bar_costes.catalogo.Precio;
 import com.barcostes.bar_costes.catalogo.PrecioRepository;
 import com.barcostes.bar_costes.catalogo.Producto;
 import com.barcostes.bar_costes.catalogo.ProductoRepository;
+import com.barcostes.bar_costes.catalogo.Racion;
+import com.barcostes.bar_costes.catalogo.RacionRepository;
 import com.barcostes.bar_costes.catalogo.UnidadMedida;
 import com.barcostes.bar_costes.comun.RecursoNoEncontradoException;
 import com.barcostes.bar_costes.costes.ComparadorResponse.FilaComparador;
+import com.barcostes.bar_costes.costes.ComparadorResponse.RacionCalculada;
 
 /**
  * Orquesta el comparador: carga datos, delega los cálculos en CalculadoraCostes
@@ -32,14 +35,24 @@ public class ComparadorService {
 
     private final ProductoRepository productoRepository;
     private final PrecioRepository precioRepository;
+    private final RacionRepository racionRepository;
     private final Clock clock;
 
     public ComparadorService(ProductoRepository productoRepository,
                              PrecioRepository precioRepository,
+                             RacionRepository racionRepository,
                              Clock clock) {
         this.productoRepository = productoRepository;
         this.precioRepository = precioRepository;
+        this.racionRepository = racionRepository;
         this.clock = clock;
+    }
+
+    /**
+     * Datos del producto que se aplican a todas las filas. Agruparlos en un record
+     * evita métodos con muchos parámetros sueltos (parameter object).
+     */
+    private record Contexto(BigDecimal iva, BigDecimal merma, List<Racion> raciones) {
     }
 
     /** Clave de agrupación: un par (articulo, proveedor). Un record da equals/hashCode gratis. */
@@ -58,6 +71,8 @@ public class ComparadorService {
         Producto producto = productoRepository.findById(idProducto)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el producto con id " + idProducto));
         BigDecimal iva = producto.getTipoIva().getPorcentaje();
+        BigDecimal merma = producto.getMermaPorcentaje();
+        Contexto contexto = new Contexto(iva, merma, racionRepository.findByProductoIdOrderByCantidadDesc(idProducto));
 
         // "Hoy" según el Clock inyectado (zona horaria configurada; fijo en los tests).
         LocalDate hoy = LocalDate.now(clock);
@@ -90,10 +105,10 @@ public class ComparadorService {
         // 5) Construir las filas, ordenadas por unidad base y de más barato a más caro.
         List<FilaComparador> filas = calculos.stream()
                 .sorted(Comparator.comparing(Calculo::unidadBase).thenComparing(Calculo::coste))
-                .map(c -> aFila(c, minimoPorUnidad.get(c.unidadBase())))
+                .map(c -> aFila(c, minimoPorUnidad.get(c.unidadBase()), contexto))
                 .toList();
 
-        return new ComparadorResponse(producto.getId(), producto.getNombre(), iva, hoy, filas);
+        return new ComparadorResponse(producto.getId(), producto.getNombre(), iva, merma, hoy, filas);
     }
 
     private static Calculo calcular(Precio precio, BigDecimal iva) {
@@ -106,9 +121,11 @@ public class ComparadorService {
                         precio.getImporte(), a.getUnidadesPorFormato(), a.getContenidoPorUnidad(), a.getUnidadMedida(), iva));
     }
 
-    private static FilaComparador aFila(Calculo c, BigDecimal minimo) {
+    private static FilaComparador aFila(Calculo c, BigDecimal minimo, Contexto ctx) {
         Precio p = c.precio();
         Articulo a = p.getArticulo();
+        BigDecimal cantidad = CalculadoraCostes.cantidadEnUnidadBase(
+                a.getUnidadesPorFormato(), a.getContenidoPorUnidad(), a.getUnidadMedida());
         return new FilaComparador(
                 a.getId(),
                 a.getFormato(),
@@ -125,6 +142,34 @@ public class ComparadorService {
                 // Se compara con el valor a 4 decimales, no con el mostrado.
                 // compareTo y NO equals: para BigDecimal, 2.5 y 2.50 NO son "equals"
                 // (distinta escala) pero compareTo devuelve 0. Si hay empate, todos son "más barato".
-                c.coste().compareTo(minimo) == 0);
+                c.coste().compareTo(minimo) == 0,
+                cantidad,
+                CalculadoraCostes.cantidadMermada(cantidad, ctx.merma()).setScale(3, CalculadoraCostes.REDONDEO),
+                racionesDe(p, cantidad, c.unidadBase(), ctx));
+    }
+
+    /**
+     * Rendimiento de cada ración del producto en este formato. Solo las raciones de
+     * la misma unidad base: una "Caña" (ML -> L) no tiene sentido en un formato en UNID.
+     */
+    private static List<RacionCalculada> racionesDe(Precio p, BigDecimal cantidad, UnidadMedida unidadBase,
+                                                    Contexto ctx) {
+        BigDecimal util = CalculadoraCostes.cantidadUtil(cantidad, ctx.merma());
+        BigDecimal importeConIva = CalculadoraCostes.conIva(p.getImporte(), ctx.iva());
+        return ctx.raciones().stream()
+                .filter(r -> r.getUnidadMedida().unidadBase() == unidadBase)
+                .map(r -> {
+                    BigDecimal racion = r.cantidadEnUnidadBase();
+                    return new RacionCalculada(
+                            r.getNombre(),
+                            r.getCantidad(),
+                            r.getUnidadMedida(),
+                            CalculadoraCostes.racionesPorFormato(util, racion),
+                            CalculadoraCostes.paraMostrar(
+                                    CalculadoraCostes.costePorRacion(p.getImporte(), cantidad, racion, ctx.merma())),
+                            CalculadoraCostes.paraMostrar(
+                                    CalculadoraCostes.costePorRacion(importeConIva, cantidad, racion, ctx.merma())));
+                })
+                .toList();
     }
 }
