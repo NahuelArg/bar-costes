@@ -132,6 +132,36 @@ public final class CalculadoraCostes {
                 .divide(cantidadUtil(cantidadBase, mermaPorcentaje), ESCALA_INTERNA, REDONDEO);
     }
 
+    // ------------------------------------------------------------------
+    // Precio de venta, margen y food cost (escandallo)
+    // ------------------------------------------------------------------
+
+    /** Precio sin IVA a partir del precio con IVA: 2.50 con 10 % -> 2.2727. */
+    public static BigDecimal sinIva(BigDecimal precioConIva, BigDecimal porcentajeIva) {
+        BigDecimal factorIva = BigDecimal.ONE.add(porcentajeIva.divide(CIEN));
+        return precioConIva.divide(factorIva, ESCALA_INTERNA, REDONDEO);
+    }
+
+    /**
+     * Precio de venta (SIN IVA) para que el coste sea el % objetivo del precio.
+     * Food cost 30 % -> precio = coste / 0.30. El objetivo se valida > 0 en la API y en la BD.
+     */
+    public static BigDecimal precioVentaSugerido(BigDecimal coste, BigDecimal foodCostObjetivo) {
+        return coste.multiply(CIEN).divide(foodCostObjetivo, ESCALA_INTERNA, REDONDEO);
+    }
+
+    /**
+     * Food cost: qué % del precio de venta (sin IVA) se va en ingredientes.
+     * En hostelería se suele buscar entre un 25 y un 35 %.
+     * Devuelve null si el precio es 0: no hay % que calcular (y evitamos dividir por cero).
+     */
+    public static BigDecimal foodCost(BigDecimal coste, BigDecimal precioSinIva) {
+        if (precioSinIva.signum() == 0) {
+            return null;
+        }
+        return coste.multiply(CIEN).divide(precioSinIva, ESCALA_INTERNA, REDONDEO);
+    }
+
     /** Pasa un valor interno (4 decimales) al formato de presentación (2 decimales). */
     public static BigDecimal paraMostrar(BigDecimal valor) {
         return valor.setScale(ESCALA_VISUAL, REDONDEO);

@@ -284,4 +284,53 @@ class CalculadoraCostesTest {
             assertThat(CalculadoraCostes.cantidadUtil(barril, bd("2.5"))).isEqualByComparingTo("48.75");
         }
     }
+
+    /**
+     * Escandallo del pintxo de jamón (precios de ejemplo):
+     *  - Jamón con hueso: pieza de 7 KG a 84 EUR, merma 45 %, 25 G por pintxo.
+     *  - Pan: barra de 250 G a 0,60 EUR, merma 10 %, 30 G por pintxo.
+     * Costes SIN IVA (el bar recupera el IVA de compra). Venta con IVA del 10 %.
+     */
+    @Nested
+    class Escandallo {
+
+        // El coste de un ingrediente es el mismo cálculo que el de una ración:
+        // importe * cantidad_usada / cantidad_útil_del_formato.
+        private final BigDecimal jamon = CalculadoraCostes.costePorRacion(
+                bd("84.00"), bd("7"), G.factorABase().multiply(bd("25")), bd("45"));
+        private final BigDecimal pan = CalculadoraCostes.costePorRacion(
+                bd("0.60"), bd("0.25"), G.factorABase().multiply(bd("30")), bd("10"));
+        private final BigDecimal total = jamon.add(pan);
+
+        @Test
+        void costeDeCadaIngredienteYTotal() {
+            assertThat(jamon).isEqualTo(bd("0.5455")); // 84 * 0.025 / (7 * 0.55) = 0.54545...
+            assertThat(pan).isEqualTo(bd("0.0800"));   // 0.60 * 0.03 / (0.25 * 0.90) = 0.08
+            assertThat(total).isEqualTo(bd("0.6255"));
+            assertThat(CalculadoraCostes.paraMostrar(total)).isEqualTo(bd("0.63"));
+        }
+
+        @Test
+        void precioSugeridoSegunFoodCostObjetivo() {
+            // Food cost 30 %: 0.6255 / 0.30 = 2.085 sin IVA -> con IVA 10 %: 2.2935
+            BigDecimal sinIva = CalculadoraCostes.precioVentaSugerido(total, bd("30"));
+            assertThat(sinIva).isEqualTo(bd("2.0850"));
+            assertThat(CalculadoraCostes.paraMostrar(CalculadoraCostes.conIva(sinIva, bd("10")))).isEqualTo(bd("2.29"));
+        }
+
+        @Test
+        void margenYFoodCostConElPrecioDeCarta() {
+            // En carta a 2,50 EUR (IVA incluido) -> sin IVA 2.50 / 1.10 = 2.2727
+            BigDecimal sinIva = CalculadoraCostes.sinIva(bd("2.50"), bd("10"));
+            assertThat(sinIva).isEqualTo(bd("2.2727"));
+            assertThat(sinIva.subtract(total)).isEqualTo(bd("1.6472"));                 // margen por pintxo
+            assertThat(CalculadoraCostes.foodCost(total, sinIva)).isEqualTo(bd("27.5223")); // % del precio
+        }
+
+        @Test
+        void foodCostSinPrecioNoSeCalcula() {
+            // Precio 0 (invitación): no se divide por cero, simplemente no hay food cost.
+            assertThat(CalculadoraCostes.foodCost(total, BigDecimal.ZERO)).isNull();
+        }
+    }
 }

@@ -12,6 +12,8 @@ import { CatalogoPage } from './pages/CatalogoPage'
 import { ProductosPage } from './pages/ProductosPage'
 import { ProveedoresPage } from './pages/ProveedoresPage'
 import { ArticulosPage } from './pages/ArticulosPage'
+import { RecetasPage } from './pages/RecetasPage'
+import { RecetaPage } from './pages/RecetaPage'
 
 // Caché compartida de TanStack Query para toda la app.
 const queryClient = new QueryClient({
@@ -34,6 +36,8 @@ const router = createBrowserRouter([
       { path: 'comparar', element: <ComparadorPage /> },
       { path: 'comparar/:idProducto', element: <ComparadorPage /> },
       { path: 'precio', element: <AltaPrecioPage /> },
+      { path: 'recetas', element: <RecetasPage /> },
+      { path: 'recetas/:id', element: <RecetaPage /> },
       {
         path: 'catalogo',
         element: <CatalogoPage />,

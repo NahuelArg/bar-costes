@@ -1,0 +1,142 @@
+package com.barcostes.bar_costes.elaboracion;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.barcostes.bar_costes.catalogo.Articulo;
+import com.barcostes.bar_costes.catalogo.Precio;
+import com.barcostes.bar_costes.catalogo.Producto;
+import com.barcostes.bar_costes.catalogo.UnidadMedida;
+import com.barcostes.bar_costes.costes.CalculadoraCostes;
+import com.barcostes.bar_costes.costes.PreciosVigentes;
+import com.barcostes.bar_costes.elaboracion.EscandalloResponse.LineaEscandallo;
+
+/**
+ * Calcula el escandallo: coste de cada ingrediente con su precio vigente más barato,
+ * coste total, precio de venta sugerido y margen con el precio de carta.
+ *
+ * Reutiliza PreciosVigentes y CalculadoraCostes: el escandallo no "sabe" cómo se elige
+ * un precio vigente ni cómo se aplica la merma; solo combina esas piezas.
+ */
+@Service
+public class EscandalloService {
+
+    private final ElaboracionService elaboracionService;
+    private final IngredienteRepository ingredienteRepository;
+    private final PreciosVigentes preciosVigentes;
+    private final Clock clock;
+
+    public EscandalloService(ElaboracionService elaboracionService, IngredienteRepository ingredienteRepository,
+                             PreciosVigentes preciosVigentes, Clock clock) {
+        this.elaboracionService = elaboracionService;
+        this.ingredienteRepository = ingredienteRepository;
+        this.preciosVigentes = preciosVigentes;
+        this.clock = clock;
+    }
+
+    /** Coste (4 decimales) de una línea; vacío si el ingrediente no tiene precio. */
+    private record Linea(Ingrediente ingrediente, Optional<Precio> precio, BigDecimal costePorUnidadBase,
+                         BigDecimal coste) {
+    }
+
+    @Transactional(readOnly = true)
+    public EscandalloResponse calcular(Integer idElaboracion) {
+        Elaboracion e = elaboracionService.buscar(idElaboracion);
+        LocalDate hoy = LocalDate.now(clock);
+        BigDecimal ivaVenta = e.getTipoIvaVenta().getPorcentaje();
+
+        List<Linea> lineas = ingredienteRepository.findByElaboracionIdOrderByIdAsc(idElaboracion).stream()
+                .map(i -> calcularLinea(i, hoy))
+                .toList();
+
+        // Suma de los costes a 4 decimales (los que tienen precio). reduce = "acumular".
+        BigDecimal total = lineas.stream()
+                .map(Linea::coste)
+                .filter(c -> c != null)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        boolean completo = lineas.stream().allMatch(l -> l.precio().isPresent());
+
+        // Precio sugerido: solo si hay objetivo de food cost.
+        BigDecimal objetivo = e.getFoodCostObjetivo();
+        BigDecimal sugerido = objetivo == null ? null : CalculadoraCostes.precioVentaSugerido(total, objetivo);
+
+        // Margen y food cost reales: solo si hay precio de carta.
+        BigDecimal precioVenta = e.getPrecioVenta();
+        BigDecimal ventaSinIva = precioVenta == null ? null : CalculadoraCostes.sinIva(precioVenta, ivaVenta);
+        BigDecimal foodCost = ventaSinIva == null ? null : CalculadoraCostes.foodCost(total, ventaSinIva);
+
+        return new EscandalloResponse(
+                e.getId(), e.getNombre(), ivaVenta, hoy,
+                lineas.stream().map(EscandalloService::aLinea).toList(),
+                CalculadoraCostes.paraMostrar(total),
+                completo,
+                objetivo,
+                mostrar(sugerido),
+                sugerido == null ? null : CalculadoraCostes.paraMostrar(CalculadoraCostes.conIva(sugerido, ivaVenta)),
+                precioVenta,
+                mostrar(ventaSinIva),
+                ventaSinIva == null ? null : CalculadoraCostes.paraMostrar(ventaSinIva.subtract(total)),
+                mostrar(foodCost));
+    }
+
+    /**
+     * Elige, entre los precios vigentes del producto en la MISMA unidad base que el
+     * ingrediente (25 G -> KG), el de menor coste por unidad base, y aplica la merma.
+     */
+    private Linea calcularLinea(Ingrediente i, LocalDate hoy) {
+        Producto producto = i.getProducto();
+        UnidadMedida base = i.getUnidadMedida().unidadBase();
+
+        Optional<Precio> masBarato = preciosVigentes.de(producto.getId(), hoy).stream()
+                .filter(p -> p.getArticulo().getUnidadMedida().unidadBase() == base)
+                .min(Comparator.comparing(EscandalloService::costePorUnidadBase));
+
+        if (masBarato.isEmpty()) {
+            return new Linea(i, Optional.empty(), null, null);
+        }
+        Precio p = masBarato.get();
+        Articulo a = p.getArticulo();
+        BigDecimal cantidadFormato = CalculadoraCostes.cantidadEnUnidadBase(
+                a.getUnidadesPorFormato(), a.getContenidoPorUnidad(), a.getUnidadMedida());
+        // Mismo cálculo que una ración: importe * cantidad usada / cantidad útil del formato.
+        BigDecimal coste = CalculadoraCostes.costePorRacion(
+                p.getImporte(), cantidadFormato, i.cantidadEnUnidadBase(), producto.getMermaPorcentaje());
+        return new Linea(i, masBarato, costePorUnidadBase(p), coste);
+    }
+
+    private static BigDecimal costePorUnidadBase(Precio p) {
+        Articulo a = p.getArticulo();
+        return CalculadoraCostes.costePorUnidadBase(
+                p.getImporte(), a.getUnidadesPorFormato(), a.getContenidoPorUnidad(), a.getUnidadMedida());
+    }
+
+    private static LineaEscandallo aLinea(Linea l) {
+        Ingrediente i = l.ingrediente();
+        Producto pr = i.getProducto();
+        Precio p = l.precio().orElse(null);
+        Articulo a = p == null ? null : p.getArticulo();
+        return new LineaEscandallo(
+                i.getId(), pr.getId(), pr.getNombre(), i.getCantidad(), i.getUnidadMedida(),
+                pr.getMermaPorcentaje(),
+                p != null,
+                p == null ? null : p.getProveedor().getNombre(),
+                a == null ? null : a.getFormato(),
+                a == null ? null : a.getUnidadesPorFormato(),
+                a == null ? null : a.getContenidoPorUnidad(),
+                a == null ? null : a.getUnidadMedida(),
+                i.getUnidadMedida().unidadBase(),
+                mostrar(l.costePorUnidadBase()),
+                mostrar(l.coste()));
+    }
+
+    private static BigDecimal mostrar(BigDecimal valor) {
+        return valor == null ? null : CalculadoraCostes.paraMostrar(valor);
+    }
+}

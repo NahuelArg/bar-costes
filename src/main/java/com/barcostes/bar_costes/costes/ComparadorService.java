@@ -6,7 +6,6 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.BinaryOperator;
 import java.util.stream.Collectors;
 
@@ -15,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.barcostes.bar_costes.catalogo.Articulo;
 import com.barcostes.bar_costes.catalogo.Precio;
-import com.barcostes.bar_costes.catalogo.PrecioRepository;
 import com.barcostes.bar_costes.catalogo.Producto;
 import com.barcostes.bar_costes.catalogo.ProductoRepository;
 import com.barcostes.bar_costes.catalogo.Racion;
@@ -34,16 +32,16 @@ import com.barcostes.bar_costes.costes.ComparadorResponse.RacionCalculada;
 public class ComparadorService {
 
     private final ProductoRepository productoRepository;
-    private final PrecioRepository precioRepository;
+    private final PreciosVigentes preciosVigentes;
     private final RacionRepository racionRepository;
     private final Clock clock;
 
     public ComparadorService(ProductoRepository productoRepository,
-                             PrecioRepository precioRepository,
+                             PreciosVigentes preciosVigentes,
                              RacionRepository racionRepository,
                              Clock clock) {
         this.productoRepository = productoRepository;
-        this.precioRepository = precioRepository;
+        this.preciosVigentes = preciosVigentes;
         this.racionRepository = racionRepository;
         this.clock = clock;
     }
@@ -53,10 +51,6 @@ public class ComparadorService {
      * evita métodos con muchos parámetros sueltos (parameter object).
      */
     private record Contexto(BigDecimal iva, BigDecimal merma, List<Racion> raciones) {
-    }
-
-    /** Clave de agrupación: un par (articulo, proveedor). Un record da equals/hashCode gratis. */
-    private record Par(Integer idArticulo, Integer idProveedor) {
     }
 
     /** Resultado intermedio con los valores a 4 decimales, antes de redondear para mostrar. */
@@ -77,20 +71,8 @@ public class ComparadorService {
         // "Hoy" según el Clock inyectado (zona horaria configurada; fijo en los tests).
         LocalDate hoy = LocalDate.now(clock);
 
-        // 1) Una sola consulta: todo el historial del producto con fecha <= hoy.
-        List<Precio> historial = precioRepository.findHistorialDeProductoHasta(idProducto, hoy);
-
-        // 2) Agrupar por par (articulo, proveedor) y quedarnos con el precio vigente de cada uno.
-        //    groupingBy crea un Map<Par, List<Precio>>: cada lista es el historial de un par.
-        Map<Par, List<Precio>> historialPorPar = historial.stream()
-                .collect(Collectors.groupingBy(
-                        p -> new Par(p.getArticulo().getId(), p.getProveedor().getId())));
-
-        // 3) Calcular el coste de cada precio vigente (a 4 decimales).
-        //    Optional::stream convierte "vacío" en "ningún elemento": descarta pares sin precio.
-        List<Calculo> calculos = historialPorPar.values().stream()
-                .map(h -> CalculadoraCostes.precioVigente(h, hoy))
-                .flatMap(Optional::stream)
+        // 1-3) Precio vigente de cada par (articulo, proveedor) y su coste (a 4 decimales).
+        List<Calculo> calculos = preciosVigentes.de(idProducto, hoy).stream()
                 .map(p -> calcular(p, iva))
                 .toList();
 

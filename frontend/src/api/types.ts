@@ -120,3 +120,64 @@ export interface RacionRequest {
   cantidad: number
   unidadMedida: UnidadMedida
 }
+
+// ----- Elaboraciones (recetas) y escandallo -----
+
+export interface Elaboracion {
+  id: number
+  nombre: string
+  idTipoIvaVenta: number
+  ivaVentaPorcentaje: number
+  precioVenta: number | null // en carta, IVA incluido
+  foodCostObjetivo: number | null // %
+}
+
+export interface ElaboracionRequest {
+  nombre: string
+  idTipoIvaVenta: number
+  precioVenta: number | null
+  foodCostObjetivo: number | null
+}
+
+export interface IngredienteRequest {
+  idProducto: number
+  cantidad: number
+  unidadMedida: UnidadMedida
+}
+
+export interface LineaEscandallo {
+  idIngrediente: number
+  idProducto: number
+  nombreProducto: string
+  cantidad: number
+  unidadMedida: UnidadMedida
+  mermaPorcentaje: number
+  tienePrecio: boolean
+  // null si el ingrediente no tiene precio vigente:
+  nombreProveedor: string | null
+  formato: string | null
+  unidadesPorFormato: number | null
+  contenidoPorUnidad: number | null
+  unidadMedidaFormato: UnidadMedida | null
+  unidadBase: UnidadMedida
+  costePorUnidadBase: number | null
+  coste: number | null
+}
+
+/** Importes SIN IVA salvo precioVenta y los "ConIva". null = no se puede calcular. */
+export interface Escandallo {
+  id: number
+  nombre: string
+  ivaVentaPorcentaje: number
+  fechaReferencia: string
+  ingredientes: LineaEscandallo[]
+  costeTotal: number
+  completo: boolean
+  foodCostObjetivo: number | null
+  precioSugerido: number | null
+  precioSugeridoConIva: number | null
+  precioVenta: number | null
+  precioVentaSinIva: number | null
+  margen: number | null
+  foodCost: number | null
+}

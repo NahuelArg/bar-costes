@@ -21,6 +21,10 @@ export function Layout() {
           <span className="icono" aria-hidden="true">＋</span>
           Precio
         </NavLink>
+        <NavLink to="/recetas">
+          <span className="icono" aria-hidden="true">🍢</span>
+          Recetas
+        </NavLink>
         <NavLink to="/catalogo">
           <span className="icono" aria-hidden="true">📦</span>
           Catálogo

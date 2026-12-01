@@ -15,6 +15,7 @@ import { api } from './client'
 import type {
   Articulo, ArticuloRequest, Comparador, Precio, PrecioRequest, Producto,
   ProductoRequest, Proveedor, ProveedorRequest, Racion, RacionRequest, TipoIva,
+  Elaboracion, ElaboracionRequest, Escandallo, IngredienteRequest,
 } from './types'
 
 // Claves centralizadas: evita erratas como ['producto'] vs ['productos'].
@@ -26,6 +27,9 @@ export const claves = {
   comparador: (idProducto: number) => ['comparador', idProducto] as const,
   comparadores: ['comparador'] as const, // prefijo: invalida TODOS los comparadores
   raciones: (idProducto: number) => ['raciones', idProducto] as const,
+  elaboraciones: ['elaboraciones'] as const,
+  escandallo: (id: number) => ['escandallo', id] as const,
+  escandallos: ['escandallo'] as const,
 }
 
 // ---------- Lecturas ----------
@@ -84,7 +88,11 @@ export function useCrearPrecio() {
   return useMutation({
     mutationFn: (datos: PrecioRequest) => api.post<Precio>('/api/precios', datos),
     // Un precio nuevo cambia los comparadores: los invalidamos todos.
-    onSuccess: () => qc.invalidateQueries({ queryKey: claves.comparadores }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: claves.comparadores }),
+        qc.invalidateQueries({ queryKey: claves.escandallos }), // los costes de las recetas también cambian
+      ]),
   })
 }
 
@@ -107,6 +115,7 @@ function useInvalidarProducto(idProducto: number) {
       qc.invalidateQueries({ queryKey: claves.raciones(idProducto) }),
       qc.invalidateQueries({ queryKey: claves.comparador(idProducto) }),
       qc.invalidateQueries({ queryKey: claves.productos }),
+      qc.invalidateQueries({ queryKey: claves.escandallos }), // la merma cambia el coste de las recetas
     ])
 }
 
@@ -131,6 +140,59 @@ export function useCambiarMerma(idProducto: number) {
   return useMutation({
     mutationFn: (mermaPorcentaje: number) =>
       api.put<Producto>(`/api/productos/${idProducto}/merma`, { mermaPorcentaje }),
+    onSuccess: invalidar,
+  })
+}
+
+// ---------- Elaboraciones y escandallo ----------
+
+export const useElaboraciones = () =>
+  useQuery({ queryKey: claves.elaboraciones, queryFn: () => api.get<Elaboracion[]>('/api/elaboraciones') })
+
+export const useEscandallo = (id: number) =>
+  useQuery({
+    queryKey: claves.escandallo(id),
+    queryFn: () => api.get<Escandallo>(`/api/elaboraciones/${id}/escandallo`),
+  })
+
+export function useCrearElaboracion() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (datos: ElaboracionRequest) => api.post<Elaboracion>('/api/elaboraciones', datos),
+    onSuccess: () => qc.invalidateQueries({ queryKey: claves.elaboraciones }),
+  })
+}
+
+/** Tras cualquier cambio en una receta: se recalcula su escandallo y el listado. */
+function useInvalidarElaboracion(id: number) {
+  const qc = useQueryClient()
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: claves.escandallo(id) }),
+      qc.invalidateQueries({ queryKey: claves.elaboraciones }),
+    ])
+}
+
+export function useActualizarElaboracion(id: number) {
+  const invalidar = useInvalidarElaboracion(id)
+  return useMutation({
+    mutationFn: (datos: ElaboracionRequest) => api.put<Elaboracion>(`/api/elaboraciones/${id}`, datos),
+    onSuccess: invalidar,
+  })
+}
+
+export function useAnadirIngrediente(id: number) {
+  const invalidar = useInvalidarElaboracion(id)
+  return useMutation({
+    mutationFn: (datos: IngredienteRequest) => api.post(`/api/elaboraciones/${id}/ingredientes`, datos),
+    onSuccess: invalidar,
+  })
+}
+
+export function useBorrarIngrediente(id: number) {
+  const invalidar = useInvalidarElaboracion(id)
+  return useMutation({
+    mutationFn: (idIngrediente: number) => api.delete(`/api/elaboraciones/${id}/ingredientes/${idIngrediente}`),
     onSuccess: invalidar,
   })
 }
