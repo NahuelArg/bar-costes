@@ -5,14 +5,8 @@ import type { Articulo, UnidadMedida } from '../api/types'
 import { parsearDecimal } from '../lib/formato'
 import { BotonBorrar } from './Editable'
 import { Campo, Chips, MensajeError, errorDe } from './ui'
+import { OPCIONES_UNIDAD } from '../lib/textos'
 
-const UNIDADES: { valor: UnidadMedida; texto: string }[] = [
-  { valor: 'KG', texto: 'KG' },
-  { valor: 'G', texto: 'G' },
-  { valor: 'L', texto: 'L' },
-  { valor: 'ML', texto: 'ML' },
-  { valor: 'UNID', texto: 'UNID' },
-]
 
 /**
  * Formulario de alta de artículo. Se usa en dos sitios (catálogo y alta rápida
@@ -100,7 +94,7 @@ export function FormularioArticulo({
       </label>
 
       <Campo
-        etiqueta="Formato"
+        etiqueta="Envase"
         placeholder="Pieza, Caja, Sobre, Barril…"
         value={formato}
         onChange={(e) => setFormato(e.target.value)}
@@ -112,14 +106,14 @@ export function FormularioArticulo({
           en 360 px en lugar de desbordar. */}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 12 }}>
         <Campo
-          etiqueta="Unidades"
+          etiqueta="¿Cuántas trae?"
           inputMode="numeric" // teclado numérico en el móvil
           value={unidades}
           onChange={(e) => setUnidades(e.target.value)}
           error={err('unidadesPorFormato')}
         />
         <Campo
-          etiqueta="Contenido c/u"
+          etiqueta="Contenido de cada una"
           inputMode="decimal" // teclado numérico con coma decimal
           placeholder="330"
           value={contenido}
@@ -128,11 +122,11 @@ export function FormularioArticulo({
         />
       </div>
 
-      <Chips etiqueta="Unidad" opciones={UNIDADES} valor={unidad} onCambio={setUnidad} error={err('unidadMedida')} />
+      <Chips etiqueta="Unidad" opciones={OPCIONES_UNIDAD} valor={unidad} onCambio={setUnidad} error={err('unidadMedida')} />
 
       <MensajeError error={mutacion.error} />
       <button className="boton" type="submit" disabled={mutacion.isPending}>
-        {mutacion.isPending ? 'Guardando…' : inicial ? 'Guardar cambios' : 'Crear artículo'}
+        {mutacion.isPending ? 'Guardando…' : inicial ? 'Guardar cambios' : 'Crear formato'}
       </button>
       {/* type="button" en BotonBorrar: no envía este formulario. */}
       {inicial && (

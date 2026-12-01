@@ -85,11 +85,10 @@ class EscandalloApiIntegrationTest {
                 .andExpect(jsonPath("$.ingredientes[1].coste").value(0.08))
                 .andExpect(jsonPath("$.costeTotal").value(0.63))                     // 0.6255
                 .andExpect(jsonPath("$.completo").value(true))
+                // Todo con IVA: coste (de lo pagado) y precio de carta
                 .andExpect(jsonPath("$.precioSugerido").value(2.09))                // 0.6255 / 0.30 = 2.085
-                .andExpect(jsonPath("$.precioSugeridoConIva").value(2.29))
-                .andExpect(jsonPath("$.precioVentaSinIva").value(2.27))
-                .andExpect(jsonPath("$.margen").value(1.65))
-                .andExpect(jsonPath("$.foodCost").value(27.52));
+                .andExpect(jsonPath("$.margen").value(1.87))                        // 2.50 - 0.6255
+                .andExpect(jsonPath("$.foodCost").value(25.02));                    // 0.6255 / 2.50
     }
 
     @Test

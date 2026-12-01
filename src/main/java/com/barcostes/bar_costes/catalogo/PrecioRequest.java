@@ -24,6 +24,7 @@ public record PrecioRequest(
         @NotNull(message = "es obligatoria")
         LocalDate fecha,
 
+        // Importe PAGADO, IVA incluido.
         // @PositiveOrZero = >= 0 (CHECK importe >= 0). Se permite 0 para muestras/regalos.
         // @Digits replica NUMERIC(10,2): 8 enteros y 2 decimales.
         @NotNull(message = "es obligatorio")

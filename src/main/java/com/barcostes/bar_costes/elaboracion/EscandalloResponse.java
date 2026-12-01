@@ -9,28 +9,28 @@ import com.barcostes.bar_costes.catalogo.UnidadMedida;
 /**
  * GET /api/elaboraciones/{id}/escandallo
  *
- * Todos los importes SIN IVA salvo los que dicen "ConIva" y precioVenta (precio de carta).
- * Los campos que no se pueden calcular van a null (p. ej. margen si no hay precio de venta).
+ * TODO CON IVA: los importes apuntados ya incluyen el IVA de compra y el precio de carta
+ * incluye el de venta. Así todas las cifras cuadran a simple vista (margen = carta - coste),
+ * que es lo que se ha pedido para que la app sea fácil de entender.
+ * Los campos que no se pueden calcular van a null (p. ej. margen si no hay precio de carta).
  * Importante: si "completo" es false, a algún ingrediente le falta precio y el coste
  * total (y todo lo que se deriva de él) se queda CORTO.
  */
 public record EscandalloResponse(
         Integer id,
         String nombre,
-        BigDecimal ivaVentaPorcentaje,
+        BigDecimal ivaVentaPorcentaje,      // informativo: ya no interviene en los cálculos
         LocalDate fechaReferencia,
         List<LineaEscandallo> ingredientes,
-        BigDecimal costeTotal,
+        BigDecimal costeTotal,              // coste de ingredientes, IVA incluido
         boolean completo,
         // --- precio sugerido ---
-        BigDecimal foodCostObjetivo,
-        BigDecimal precioSugerido,          // sin IVA
-        BigDecimal precioSugeridoConIva,    // el que pondrías en carta
+        BigDecimal foodCostObjetivo,        // % del precio de carta que se quiere gastar en ingredientes
+        BigDecimal precioSugerido,          // precio de carta (IVA incluido) para cumplir el objetivo
         // --- con el precio actual ---
         BigDecimal precioVenta,             // en carta, IVA incluido
-        BigDecimal precioVentaSinIva,
-        BigDecimal margen,                  // precioVentaSinIva - costeTotal
-        BigDecimal foodCost) {              // % del precio sin IVA que se va en ingredientes
+        BigDecimal margen,                  // precioVenta - costeTotal
+        BigDecimal foodCost) {              // % del precio de carta que se va en ingredientes
 
     /**
      * Una línea por ingrediente, con el proveedor y formato más baratos que se han usado.
@@ -51,7 +51,7 @@ public record EscandalloResponse(
             BigDecimal contenidoPorUnidad,
             UnidadMedida unidadMedidaFormato,
             UnidadMedida unidadBase,
-            BigDecimal costePorUnidadBase,  // del formato más barato, sin merma
-            BigDecimal coste) {             // de la cantidad usada, con merma
+            BigDecimal costePorUnidadBase,  // del formato más barato, con IVA, sin merma
+            BigDecimal coste) {             // de la cantidad usada, con IVA y merma
     }
 }

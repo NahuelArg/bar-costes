@@ -150,6 +150,16 @@ class CalculadoraCostesTest {
         }
 
         @Test
+        void quitarIvaEsLaOperacionInversa() {
+            assertThat(CalculadoraCostes.quitarIva(bd("133.10"), bd("21"))).isEqualByComparingTo("110");
+            // 0.60 / 1.21 = 0.4958677685... -> se guarda con 10 decimales y NO se redondea a 0.50
+            BigDecimal sinIva = CalculadoraCostes.quitarIva(bd("0.60"), bd("21"));
+            assertThat(sinIva).isEqualTo(bd("0.4958677686"));
+            // Ida y vuelta sin perder el céntimo (con 2 decimales intermedios saldría 0.61)
+            assertThat(CalculadoraCostes.paraMostrar(CalculadoraCostes.conIva(sinIva, bd("21")))).isEqualTo(bd("0.60"));
+        }
+
+        @Test
         void importeCeroConIvaSigueSiendoCero() {
             assertThat(CalculadoraCostes.costePorUnidadBaseConIva(BigDecimal.ZERO, 1, bd("1"), UNID, bd("21.00")))
                     .isEqualByComparingTo("0");

@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest'
+import { cantidadConUnidad, formatearFecha, porUnidad, tituloPorUnidad } from './textos'
+
+describe('textos en español', () => {
+  it('cantidades con unidad legible', () => {
+    expect(cantidadConUnidad(330, 'ML')).toBe('330 ml')
+    expect(cantidadConUnidad(0.5, 'KG')).toBe('0,5 kg')
+    expect(cantidadConUnidad(50, 'L')).toBe('50 L')
+    expect(cantidadConUnidad(1, 'UNID')).toBe('1 unidad')
+    expect(cantidadConUnidad(24, 'UNID')).toBe('24 unidades')
+  })
+
+  it('precio por unidad base', () => {
+    expect(porUnidad('L')).toBe('el litro')
+    expect(porUnidad('KG')).toBe('el kilo')
+    expect(porUnidad('UNID')).toBe('la unidad')
+    expect(tituloPorUnidad('KG')).toBe('Por kilo')
+  })
+
+  it('fechas sin moverse de día', () => {
+    expect(formatearFecha('2026-11-25')).toMatch(/^25 nov 2026$/)
+    expect(formatearFecha('2026-01-01')).toMatch(/^1 ene 2026$/)
+  })
+})

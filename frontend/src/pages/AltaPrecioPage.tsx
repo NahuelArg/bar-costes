@@ -1,3 +1,4 @@
+import { Ayuda } from '../components/Ayuda'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
@@ -6,6 +7,7 @@ import type { Precio } from '../api/types'
 import { FormularioArticulo } from '../components/FormularioArticulo'
 import { Cabecera, Cargando, Chips, MensajeError, errorDe } from '../components/ui'
 import { coincide, describirFormato, formatearEuros, hoyISO, parsearImporte } from '../lib/formato'
+import { formatearFecha } from '../lib/textos'
 
 /**
  * Pantalla 2: alta rápida de precio, pensada para el pulgar.
@@ -83,6 +85,14 @@ export function AltaPrecioPage() {
   return (
     <>
       <Cabecera titulo="Nuevo precio" />
+      <div className="contenido" style={{ paddingBottom: 0 }}>
+        <Ayuda>
+          Con el ticket en la mano: <strong>① toca lo que compraste</strong>, <strong>② dónde</strong> y
+          <strong> ③ escribe lo que pagaste</strong> (el total con IVA). La fecha es hoy; cámbiala solo si
+          el ticket es de otro día. Al guardar, el sitio de compra se queda elegido para apuntar el
+          siguiente producto del mismo ticket más rápido.
+        </Ayuda>
+      </div>
       {/*
         OJO: esto es un <div> y NO un <form>. Dentro va FormularioArticulo, que es otro
         <form>, y HTML no permite formularios anidados: al pulsar "Crear artículo" el
@@ -93,7 +103,7 @@ export function AltaPrecioPage() {
         {guardado && (
           // aria-live="polite": el lector de pantalla anuncia el mensaje cuando aparece.
           <div className="mensaje exito" aria-live="polite">
-            ✓ Guardado: {formatearEuros(guardado.importe)} en {guardado.nombreProveedor} ({guardado.fecha}).{' '}
+            ✓ Guardado: {formatearEuros(guardado.importe)} en {guardado.nombreProveedor} ({formatearFecha(guardado.fecha)}).{' '}
             {articuloDeGuardado(guardado, articulos.data) && (
               <Link to={`/comparar/${articuloDeGuardado(guardado, articulos.data)}`}>Ver comparador</Link>
             )}
@@ -102,7 +112,7 @@ export function AltaPrecioPage() {
 
         {/* ① ARTÍCULO */}
         <section className="campo" aria-labelledby="paso-articulo">
-          <span id="paso-articulo">① Artículo</span>
+          <span id="paso-articulo">① ¿Qué has comprado?</span>
 
           {articulo ? (
             // Ya elegido: se muestra compacto con opción de cambiarlo.
@@ -116,8 +126,8 @@ export function AltaPrecioPage() {
           ) : creandoArticulo ? (
             <div className="tarjeta">
               <p className="secundario" style={{ marginTop: 0 }}>
-                El precio se pone a un <strong>artículo</strong>: el formato en que lo compras
-                (p. ej. «Pieza 7 KG» o «Sobre 500 G» de jamón). Créalo y queda elegido.
+                El precio se apunta al <strong>formato</strong> en que lo compras
+                (p. ej. «Pieza de 7 kg» o «Sobre de 500 g» de jamón). Créalo y queda elegido.
               </p>
               <FormularioArticulo
                 idProductoInicial={idProductoFiltro}
@@ -135,8 +145,8 @@ export function AltaPrecioPage() {
             <>
               <input
                 type="search"
-                placeholder="🔍 Buscar artículo…"
-                aria-label="Buscar artículo"
+                placeholder="🔍 Escribe para buscar…"
+                aria-label="Buscar producto o formato"
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
               />
@@ -156,17 +166,17 @@ export function AltaPrecioPage() {
               </ul>
               {idProductoFiltro !== undefined && (
                 <button type="button" className="boton secundario-btn" onClick={() => setIdProductoFiltro(undefined)}>
-                  Ver artículos de todos los productos
+                  Ver todos los productos
                 </button>
               )}
               {articulos.isSuccess && articulosFiltrados.length === 0 && (
                 <p className="vacio">
-                  No hay artículos que coincidan. Recuerda: el precio va en un artículo
-                  (formato de compra), no en el producto. Si aún no existe, créalo abajo.
+                  No encuentro nada con ese nombre. Si es la primera vez que lo compras
+                  en este formato, créalo con el botón de abajo.
                 </p>
               )}
               <button type="button" className="boton secundario-btn" onClick={() => setCreandoArticulo(true)}>
-                ＋ Crear artículo nuevo
+                ＋ Es nuevo: crear formato de compra
               </button>
             </>
           )}
@@ -181,7 +191,7 @@ export function AltaPrecioPage() {
         )}
         {proveedores.data && proveedores.data.length > 0 && (
           <Chips
-            etiqueta="② Proveedor"
+            etiqueta="② ¿Dónde lo compraste?"
             opciones={proveedores.data.map((p) => ({ valor: p.id, texto: p.nombre }))}
             valor={idProveedor}
             onCambio={setIdProveedor}
@@ -192,7 +202,7 @@ export function AltaPrecioPage() {
         {/* IMPORTE + FECHA + GUARDAR: el único <form> de esta pantalla (aparte del de artículo). */}
         <form className="contenido" style={{ padding: 0 }} onSubmit={guardar} noValidate>
         <label className="campo">
-          <span>Importe del formato (€)</span>
+          <span>③ ¿Cuánto pagaste? (€, IVA incluido, lo que pone el ticket)</span>
           <input
             ref={refImporte}
             className="input-grande"
@@ -223,7 +233,16 @@ export function AltaPrecioPage() {
         {/* ③ GUARDAR: pegado abajo, siempre a mano del pulgar. */}
         <div className="barra-accion">
           <button className="boton" type="submit" disabled={!listo || crear.isPending}>
-            {crear.isPending ? 'Guardando…' : '③ Guardar precio'}
+            {/* Si falta algo, el botón lo dice: más claro que un botón gris sin explicación. */}
+            {crear.isPending
+              ? 'Guardando…'
+              : idArticulo === undefined
+                ? 'Falta: ① qué compraste'
+                : idProveedor === undefined
+                  ? 'Falta: ② dónde lo compraste'
+                  : importeNum === null
+                    ? 'Falta: ③ cuánto pagaste'
+                    : '✓ Guardar precio'}
           </button>
         </div>
         </form>

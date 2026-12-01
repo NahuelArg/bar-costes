@@ -15,12 +15,12 @@ export function ArticulosPage() {
     .sort((a, b) => a.nombreProducto.localeCompare(b.nombreProducto, 'es'))
 
   return (
-    <SeccionCatalogo textoNuevo="Nuevo artículo" formulario={(cerrar) => <FormularioArticulo onCreado={cerrar} />}>
-      <input type="search" placeholder="🔍 Buscar artículo…" aria-label="Buscar artículo"
+    <SeccionCatalogo textoNuevo="Nuevo formato de compra" formulario={(cerrar) => <FormularioArticulo onCreado={cerrar} />}>
+      <input type="search" placeholder="🔍 Buscar formato…" aria-label="Buscar formato"
         value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
       {articulos.isPending && <Cargando />}
       <MensajeError error={articulos.error} />
-      {articulos.isSuccess && lista.length === 0 && <p className="vacio">No hay artículos.</p>}
+      {articulos.isSuccess && lista.length === 0 && <p className="vacio">Aún no hay formatos de compra.</p>}
       <ul className="lista">
         {lista.map((a) => (
           <li key={a.id}>

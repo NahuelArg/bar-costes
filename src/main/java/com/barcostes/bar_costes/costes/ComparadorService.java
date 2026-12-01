@@ -93,14 +93,22 @@ public class ComparadorService {
         return new ComparadorResponse(producto.getId(), producto.getNombre(), iva, merma, hoy, filas);
     }
 
+    /**
+     * El importe apuntado es lo PAGADO, con IVA incluido. Por eso:
+     *  - coste con IVA = importe / cantidad (directo)
+     *  - coste sin IVA = (importe sin IVA) / cantidad
+     * El ranking de "más barato" no cambia usando uno u otro: todas las filas son del
+     * mismo producto y por tanto llevan el mismo IVA.
+     */
     private static Calculo calcular(Precio precio, BigDecimal iva) {
         Articulo a = precio.getArticulo();
+        BigDecimal sinIva = CalculadoraCostes.quitarIva(precio.getImporte(), iva);
         return new Calculo(
                 precio,
                 CalculadoraCostes.costePorUnidadBase(
-                        precio.getImporte(), a.getUnidadesPorFormato(), a.getContenidoPorUnidad(), a.getUnidadMedida()),
-                CalculadoraCostes.costePorUnidadBaseConIva(
-                        precio.getImporte(), a.getUnidadesPorFormato(), a.getContenidoPorUnidad(), a.getUnidadMedida(), iva));
+                        sinIva, a.getUnidadesPorFormato(), a.getContenidoPorUnidad(), a.getUnidadMedida()),
+                CalculadoraCostes.costePorUnidadBase(
+                        precio.getImporte(), a.getUnidadesPorFormato(), a.getContenidoPorUnidad(), a.getUnidadMedida()));
     }
 
     private static FilaComparador aFila(Calculo c, BigDecimal minimo, Contexto ctx) {
@@ -137,7 +145,8 @@ public class ComparadorService {
     private static List<RacionCalculada> racionesDe(Precio p, BigDecimal cantidad, UnidadMedida unidadBase,
                                                     Contexto ctx) {
         BigDecimal util = CalculadoraCostes.cantidadUtil(cantidad, ctx.merma());
-        BigDecimal importeConIva = CalculadoraCostes.conIva(p.getImporte(), ctx.iva());
+        BigDecimal importeConIva = p.getImporte(); // lo apuntado ya incluye el IVA
+        BigDecimal importeSinIva = CalculadoraCostes.quitarIva(importeConIva, ctx.iva());
         return ctx.raciones().stream()
                 .filter(r -> r.getUnidadMedida().unidadBase() == unidadBase)
                 .map(r -> {
@@ -148,7 +157,7 @@ public class ComparadorService {
                             r.getUnidadMedida(),
                             CalculadoraCostes.racionesPorFormato(util, racion),
                             CalculadoraCostes.paraMostrar(
-                                    CalculadoraCostes.costePorRacion(p.getImporte(), cantidad, racion, ctx.merma())),
+                                    CalculadoraCostes.costePorRacion(importeSinIva, cantidad, racion, ctx.merma())),
                             CalculadoraCostes.paraMostrar(
                                     CalculadoraCostes.costePorRacion(importeConIva, cantidad, racion, ctx.merma())));
                 })

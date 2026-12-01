@@ -6,6 +6,7 @@ import type { Precio } from '../api/types'
 import { BotonBorrar, FilaEditable } from '../components/Editable'
 import { Cabecera, Campo, Cargando, MensajeError, errorDe } from '../components/ui'
 import { describirFormato, formatearEuros, parsearImporte } from '../lib/formato'
+import { formatearFecha } from '../lib/textos'
 
 /**
  * Historial de precios de un artículo en un proveedor: /precios?articulo=17&proveedor=19
@@ -42,10 +43,10 @@ export function HistorialPreciosPage() {
         <ul className="lista">
           {lista.map((p, i) => (
             <li key={p.id}>
-              <FilaEditable etiqueta={`precio del ${p.fecha}`} editor={(cerrar) => <EditorPrecio precio={p} onHecho={cerrar} />}>
+              <FilaEditable etiqueta={`precio del ${formatearFecha(p.fecha)}`} editor={(cerrar) => <EditorPrecio precio={p} onHecho={cerrar} />}>
                 <div className="tarjeta oferta">
                   <div className="principal">
-                    <span className="proveedor">{p.fecha}</span>
+                    <span className="proveedor">{formatearFecha(p.fecha)}</span>
                     <span className="secundario">{p.nombreProveedor}{i === 0 && ' · el más reciente'}</span>
                   </div>
                   <div className="coste"><strong>{formatearEuros(p.importe)}</strong></div>
@@ -88,7 +89,7 @@ function EditorPrecio({ precio, onHecho }: { precio: Precio; onHecho: () => void
     <div className="contenido" style={{ padding: 0 }}>
       <form onSubmit={guardar} className="contenido" style={{ padding: 0 }} noValidate>
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 12 }}>
-          <Campo etiqueta="Importe (€)" inputMode="decimal" value={importe}
+          <Campo etiqueta="Pagado (€, con IVA)" inputMode="decimal" value={importe}
             onChange={(e) => setImporte(e.target.value)}
             error={importeNum === null ? 'No válido' : errorDe(editar.error, 'importe')} />
           <Campo etiqueta="Fecha" type="date" value={fecha}
@@ -99,7 +100,7 @@ function EditorPrecio({ precio, onHecho }: { precio: Precio; onHecho: () => void
           {editar.isPending ? 'Guardando…' : 'Guardar cambios'}
         </button>
       </form>
-      <BotonBorrar id={precio.id} nombre={`precio del ${precio.fecha}`} mutacion={borrar} onBorrado={onHecho} />
+      <BotonBorrar id={precio.id} nombre={`precio del ${formatearFecha(precio.fecha)}`} mutacion={borrar} onBorrado={onHecho} />
     </div>
   )
 }

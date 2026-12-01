@@ -54,8 +54,8 @@ describe('textos', () => {
 
   it('describe el formato del envase', () => {
     const base = { formato: 'Caja', contenidoPorUnidad: 330, unidadMedida: 'ML' as const }
-    expect(describirFormato({ ...base, unidadesPorFormato: 24 })).toBe('Caja 24 × 330 ML')
-    expect(describirFormato({ ...base, unidadesPorFormato: 1 })).toBe('Caja 330 ML')
+    expect(describirFormato({ ...base, unidadesPorFormato: 24 })).toBe('Caja 24 × 330 ml')
+    expect(describirFormato({ ...base, unidadesPorFormato: 1 })).toBe('Caja 330 ml')
   })
 
   it('busca sin tildes ni mayúsculas', () => {

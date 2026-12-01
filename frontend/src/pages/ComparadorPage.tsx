@@ -1,3 +1,4 @@
+import { Ayuda } from '../components/Ayuda'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
@@ -9,6 +10,7 @@ import { DIAS_AVISO_PRECIO } from '../config'
 import {
   coincide, describirFormato, diasEntre, formatearEuros, formatearNumero, textoAntiguedad,
 } from '../lib/formato'
+import { cantidadConUnidad, formatearFecha, porUnidad, tituloPorUnidad } from '../lib/textos'
 
 /**
  * Pantalla 1: Comparador.
@@ -37,6 +39,12 @@ function BuscadorProductos() {
     <>
       <Cabecera titulo="Comparar precios" />
       <main className="contenido">
+        <Ayuda>
+          Elige un producto y verás <strong>todos los sitios donde lo has comprado</strong>, del más
+          barato al más caro, con el precio por kilo, litro o unidad (así se comparan cajas y botellas
+          de tamaños distintos). El más barato sale en verde. Si un precio tiene más de un mes,
+          sale el aviso «Precio antiguo»: conviene volver a apuntarlo.
+        </Ayuda>
         <label className="campo">
           <span className="solo-lector">Buscar producto</span>
           <input
@@ -112,8 +120,8 @@ function Ofertas({ idProducto }: { idProducto: number }) {
         )}
 
         {[...grupos.entries()].map(([unidad, filas]) => (
-          <section key={unidad} aria-label={`Precios por ${unidad}`}>
-            {grupos.size > 1 && <h2 className="titulo-grupo">Por {unidad}</h2>}
+          <section key={unidad} aria-label={tituloPorUnidad(unidad as FilaComparador['unidadBase'])}>
+            {grupos.size > 1 && <h2 className="titulo-grupo">{tituloPorUnidad(unidad as FilaComparador['unidadBase'])}</h2>}
             <ul className="lista">
               {filas.map((f) => (
                 <li key={`${f.idArticulo}-${f.idProveedor}`}>
@@ -126,7 +134,7 @@ function Ofertas({ idProducto }: { idProducto: number }) {
 
         {datos && datos.filas.length > 0 && (
           <p className="secundario">
-            Precios vigentes a {datos.fechaReferencia}. IVA del producto: {datos.ivaPorcentaje} %.
+            Todos los precios llevan el IVA incluido. Actualizado a {formatearFecha(datos.fechaReferencia)}.
           </p>
         )}
 
@@ -151,7 +159,7 @@ function TarjetaOferta({ fila, hoy, merma }: { fila: FilaComparador; hoy: string
       <div className="principal">
         <span className="proveedor">{fila.nombreProveedor}</span>
         <span className="secundario">
-          {describirFormato(fila)} · {formatearEuros(fila.importe)}
+          {describirFormato(fila)} · pagado {formatearEuros(fila.importe)}
         </span>
         <span className="secundario">Precio de {textoAntiguedad(dias)}</span>
         <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
@@ -164,29 +172,27 @@ function TarjetaOferta({ fila, hoy, merma }: { fila: FilaComparador; hoy: string
         </span>
       </div>
       <div className="coste">
-        <strong>{formatearEuros(fila.costePorUnidadBase)}</strong>
-        <span className="secundario">/ {fila.unidadBase}</span>
-        <span className="secundario" style={{ display: 'block' }}>
-          {formatearEuros(fila.costePorUnidadBaseConIva)} con IVA
-        </span>
+        {/* Solo cifras CON IVA: es lo que se paga de verdad y lo que entiende cualquiera. */}
+        <strong>{formatearEuros(fila.costePorUnidadBaseConIva)}</strong>
+        <span className="secundario">{porUnidad(fila.unidadBase)}</span>
       </div>
       {fila.raciones.length > 0 && (
         <div className="rendimiento">
           {merma > 0 && (
             <span className="secundario">
-              Merma {formatearNumero(merma)} %: se pierden {formatearNumero(fila.cantidadMermada)} {fila.unidadBase}{' '}
-              de {formatearNumero(fila.cantidadFormato)} {fila.unidadBase}
+              Merma {formatearNumero(merma)} %: se pierden {cantidadConUnidad(fila.cantidadMermada, fila.unidadBase)}{' '}
+              de {cantidadConUnidad(fila.cantidadFormato, fila.unidadBase)}
             </span>
           )}
           {fila.raciones.map((r) => (
             <div key={r.nombre} className="fila-rendimiento">
               <span>
                 <strong>{r.nombre}</strong>{' '}
-                <span className="secundario">{formatearNumero(r.cantidad)} {r.unidadMedida}</span>
+                <span className="secundario">{cantidadConUnidad(r.cantidad, r.unidadMedida)}</span>
               </span>
               <span className="cifras">
-                <strong>{r.racionesPorFormato}</strong> × <strong>{formatearEuros(r.costePorRacion)}</strong>
-                <span className="secundario"> ({formatearEuros(r.costePorRacionConIva)} con IVA)</span>
+                <strong>{r.racionesPorFormato}</strong> × <strong>{formatearEuros(r.costePorRacionConIva)}</strong>
+                <span className="secundario"> cada una</span>
               </span>
             </div>
           ))}

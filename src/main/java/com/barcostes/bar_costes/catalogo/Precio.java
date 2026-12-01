@@ -49,6 +49,7 @@ public class Precio {
     @Column(name = "fecha", nullable = false)
     private LocalDate fecha;
 
+    // Lo PAGADO por el formato, IVA INCLUIDO (lo que pone el ticket o el total de la factura).
     // Dinero siempre en BigDecimal. NUMERIC(10,2) = hasta 8 enteros y 2 decimales.
     @Column(name = "importe", nullable = false, precision = 10, scale = 2)
     private BigDecimal importe;

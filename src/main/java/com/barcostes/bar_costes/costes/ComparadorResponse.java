@@ -42,7 +42,7 @@ public record ComparadorResponse(
             String nombreProveedor,
             // --- precio vigente ---
             LocalDate fechaPrecio,
-            BigDecimal importe,
+            BigDecimal importe,                // lo pagado por el formato, IVA incluido
             // --- cálculo ---
             UnidadMedida unidadBase,          // KG, L o UNID: en qué se expresa el coste
             BigDecimal costePorUnidadBase,     // EUR por KG / L / UNID, sin IVA

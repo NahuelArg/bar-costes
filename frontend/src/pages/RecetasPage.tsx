@@ -1,8 +1,9 @@
+import { Ayuda } from '../components/Ayuda'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { useCrearElaboracion, useElaboraciones, useTiposIva } from '../api/hooks'
-import { Cabecera, Campo, Cargando, Chips, MensajeError, errorDe } from '../components/ui'
+import { Cabecera, Campo, Cargando, MensajeError, errorDe } from '../components/ui'
 import { coincide, formatearEuros } from '../lib/formato'
 
 /** Listado de elaboraciones (pintxos, platos) y alta de una nueva. */
@@ -16,6 +17,11 @@ export function RecetasPage() {
     <>
       <Cabecera titulo="Recetas" />
       <main className="contenido">
+        <Ayuda>
+          Una receta es algo que preparas y vendes (un pintxo, un plato). Le pones sus ingredientes
+          con la cantidad que lleva y la app calcula <strong>cuánto te cuesta</strong> con los precios
+          más baratos que has apuntado, <strong>a cuánto venderlo</strong> y <strong>cuánto ganas</strong>.
+        </Ayuda>
         {creando ? (
           <div className="tarjeta">
             <FormularioNuevaReceta onCancelar={() => setCreando(false)} />
@@ -58,10 +64,9 @@ function FormularioNuevaReceta({ onCancelar }: { onCancelar: () => void }) {
   const tiposIva = useTiposIva()
   const crear = useCrearElaboracion()
   const [nombre, setNombre] = useState('')
-  // IVA de venta: por defecto el 10 % (hostelería), si existe en la tabla.
-  const iva10 = tiposIva.data?.find((t) => t.porcentaje === 10)?.id
-  const [idIva, setIdIva] = useState<number>()
-  const ivaElegido = idIva ?? iva10
+  // El backend pide un IVA de venta: usamos el 10 % de hostelería sin preguntarlo
+  // (todos los cálculos se muestran con IVA y ya no dependen de él).
+  const ivaElegido = tiposIva.data?.find((t) => t.porcentaje === 10)?.id ?? tiposIva.data?.[0]?.id
 
   function enviar(e: FormEvent) {
     e.preventDefault()
@@ -76,13 +81,8 @@ function FormularioNuevaReceta({ onCancelar }: { onCancelar: () => void }) {
     <form onSubmit={enviar} className="contenido" style={{ padding: 0 }} noValidate>
       <Campo etiqueta="Nombre" placeholder="Pintxo de jamón" value={nombre} maxLength={100} autoFocus
         onChange={(e) => setNombre(e.target.value)} error={errorDe(crear.error, 'nombre')} />
-      {tiposIva.data && (
-        <Chips etiqueta="IVA de venta" valor={ivaElegido} onCambio={setIdIva}
-          opciones={tiposIva.data.map((t) => ({ valor: t.id, texto: `${t.porcentaje} %` }))}
-          error={errorDe(crear.error, 'idTipoIvaVenta')} />
-      )}
       {crear.error && !errorDe(crear.error, 'nombre') && <MensajeError error={crear.error} />}
-      <button className="boton" type="submit" disabled={crear.isPending}>Crear receta</button>
+      <button className="boton" type="submit" disabled={crear.isPending || ivaElegido === undefined}>Crear receta</button>
       <button className="boton secundario-btn" type="button" onClick={onCancelar}>Cancelar</button>
     </form>
   )

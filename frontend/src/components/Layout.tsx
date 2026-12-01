@@ -13,6 +13,10 @@ export function Layout() {
     <div className="app">
       <Outlet />
       <nav className="nav-inferior" aria-label="Navegación principal">
+        <NavLink to="/inicio">
+          <span className="icono" aria-hidden="true">🏠</span>
+          Inicio
+        </NavLink>
         <NavLink to="/comparar">
           <span className="icono" aria-hidden="true">⚖️</span>
           Comparar

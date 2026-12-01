@@ -50,7 +50,6 @@ public class EscandalloService {
     public EscandalloResponse calcular(Integer idElaboracion) {
         Elaboracion e = elaboracionService.buscar(idElaboracion);
         LocalDate hoy = LocalDate.now(clock);
-        BigDecimal ivaVenta = e.getTipoIvaVenta().getPorcentaje();
 
         List<Linea> lineas = ingredienteRepository.findByElaboracionIdOrderByIdAsc(idElaboracion).stream()
                 .map(i -> calcularLinea(i, hoy))
@@ -63,26 +62,23 @@ public class EscandalloService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         boolean completo = lineas.stream().allMatch(l -> l.precio().isPresent());
 
-        // Precio sugerido: solo si hay objetivo de food cost.
+        // Todo con IVA: el coste ya lo incluye (sale de lo pagado) y el precio de carta también.
+        // Precio sugerido: solo si hay objetivo. Margen y % real: solo si hay precio de carta.
         BigDecimal objetivo = e.getFoodCostObjetivo();
         BigDecimal sugerido = objetivo == null ? null : CalculadoraCostes.precioVentaSugerido(total, objetivo);
-
-        // Margen y food cost reales: solo si hay precio de carta.
         BigDecimal precioVenta = e.getPrecioVenta();
-        BigDecimal ventaSinIva = precioVenta == null ? null : CalculadoraCostes.sinIva(precioVenta, ivaVenta);
-        BigDecimal foodCost = ventaSinIva == null ? null : CalculadoraCostes.foodCost(total, ventaSinIva);
+        BigDecimal margen = precioVenta == null ? null : precioVenta.subtract(total);
+        BigDecimal foodCost = precioVenta == null ? null : CalculadoraCostes.foodCost(total, precioVenta);
 
         return new EscandalloResponse(
-                e.getId(), e.getNombre(), ivaVenta, hoy,
+                e.getId(), e.getNombre(), e.getTipoIvaVenta().getPorcentaje(), hoy,
                 lineas.stream().map(EscandalloService::aLinea).toList(),
                 CalculadoraCostes.paraMostrar(total),
                 completo,
                 objetivo,
                 mostrar(sugerido),
-                sugerido == null ? null : CalculadoraCostes.paraMostrar(CalculadoraCostes.conIva(sugerido, ivaVenta)),
                 precioVenta,
-                mostrar(ventaSinIva),
-                ventaSinIva == null ? null : CalculadoraCostes.paraMostrar(ventaSinIva.subtract(total)),
+                mostrar(margen),
                 mostrar(foodCost));
     }
 
@@ -106,6 +102,7 @@ public class EscandalloService {
         BigDecimal cantidadFormato = CalculadoraCostes.cantidadEnUnidadBase(
                 a.getUnidadesPorFormato(), a.getContenidoPorUnidad(), a.getUnidadMedida());
         // Mismo cálculo que una ración: importe * cantidad usada / cantidad útil del formato.
+        // El importe es lo pagado (IVA incluido), así que el coste sale con IVA.
         BigDecimal coste = CalculadoraCostes.costePorRacion(
                 p.getImporte(), cantidadFormato, i.cantidadEnUnidadBase(), producto.getMermaPorcentaje());
         return new Linea(i, masBarato, costePorUnidadBase(p), coste);

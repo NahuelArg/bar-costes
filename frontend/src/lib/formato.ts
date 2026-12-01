@@ -2,6 +2,7 @@
 // (ver formato.test.ts), igual que CalculadoraCostes en el backend.
 
 import type { UnidadMedida } from '../api/types'
+import { cantidadConUnidad } from './textos'
 
 // Intl.NumberFormat formatea según el idioma/país (internationalization, i18n):
 // en es-ES -> "2,34 €" (coma decimal y símbolo detrás).
@@ -18,14 +19,14 @@ export function formatearNumero(valor: number): string {
   return numero.format(valor)
 }
 
-/** Texto del envase: "Caja 24 × 330 ML" (o "Bolsa 1 KG" si es una sola unidad). */
+/** Texto del formato: "Caja 24 × 330 ml" (o "Bolsa 1 kg" si es una sola unidad). */
 export function describirFormato(a: {
   formato: string
   unidadesPorFormato: number
   contenidoPorUnidad: number
   unidadMedida: UnidadMedida
 }): string {
-  const contenido = `${formatearNumero(a.contenidoPorUnidad)} ${a.unidadMedida}`
+  const contenido = cantidadConUnidad(a.contenidoPorUnidad, a.unidadMedida)
   return a.unidadesPorFormato === 1
     ? `${a.formato} ${contenido}`
     : `${a.formato} ${a.unidadesPorFormato} × ${contenido}`

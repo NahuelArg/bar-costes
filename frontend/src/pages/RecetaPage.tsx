@@ -3,12 +3,13 @@ import { Link, useNavigate, useParams } from 'react-router'
 
 import {
   useActualizarElaboracion, useAnadirIngrediente, useBorrarElaboracion, useBorrarIngrediente, useElaboraciones,
-  useEscandallo, useProductos, useTiposIva,
+  useEscandallo, useProductos,
 } from '../api/hooks'
 import type { Elaboracion, Escandallo, LineaEscandallo, UnidadMedida } from '../api/types'
 import { BotonBorrar } from '../components/Editable'
 import { Cabecera, Campo, Cargando, Chips, MensajeError, errorDe } from '../components/ui'
 import { describirFormato, formatearEuros, formatearNumero, parsearDecimal } from '../lib/formato'
+import { cantidadConUnidad, OPCIONES_UNIDAD, porUnidad } from '../lib/textos'
 
 /**
  * Escandallo de una receta: ingredientes con su coste (precio vigente más barato y
@@ -49,7 +50,7 @@ export function RecetaPage() {
 function ResumenCoste({ datos }: { datos: Escandallo }) {
   return (
     <section className="tarjeta resumen-coste" aria-label="Coste de la receta">
-      <span className="secundario">Coste de ingredientes (sin IVA)</span>
+      <span className="secundario">Lo que te cuestan los ingredientes de una unidad (IVA incluido)</span>
       <strong className="cifra-grande">{formatearEuros(datos.costeTotal)}</strong>
       {!datos.completo && (
         // Aviso importante: si falta un precio, el coste se queda corto y el margen sale inflado.
@@ -72,18 +73,18 @@ function Ingredientes({ id, lineas }: { id: number; lineas: LineaEscandallo[] })
           <li key={l.idIngrediente} className="tarjeta linea-ingrediente">
             <div className="principal">
               <strong>{l.nombreProducto}</strong>
-              <span>{formatearNumero(l.cantidad)} {l.unidadMedida}</span>
+              <span>{cantidadConUnidad(l.cantidad, l.unidadMedida)}</span>
               {l.tienePrecio ? (
                 <span className="secundario">
                   {describirFormato({
                     formato: l.formato!, unidadesPorFormato: l.unidadesPorFormato!,
                     contenidoPorUnidad: l.contenidoPorUnidad!, unidadMedida: l.unidadMedidaFormato!,
-                  })} · {l.nombreProveedor} · {formatearEuros(l.costePorUnidadBase!)}/{l.unidadBase}
+                  })} · {l.nombreProveedor} · {formatearEuros(l.costePorUnidadBase!)} {porUnidad(l.unidadBase)}
                   {l.mermaPorcentaje > 0 && ` · merma ${formatearNumero(l.mermaPorcentaje)} %`}
                 </span>
               ) : (
                 <span className="etiqueta aviso">
-                  ⚠ Sin precio en {l.unidadBase}. <Link to="/precio">Añadir precio</Link>
+                  ⚠ Sin precio todavía. <Link to="/precio">Apuntar precio</Link>
                 </span>
               )}
             </div>
@@ -103,10 +104,6 @@ function Ingredientes({ id, lineas }: { id: number; lineas: LineaEscandallo[] })
   )
 }
 
-const UNIDADES: { valor: UnidadMedida; texto: string }[] = [
-  { valor: 'G', texto: 'G' }, { valor: 'KG', texto: 'KG' }, { valor: 'ML', texto: 'ML' },
-  { valor: 'L', texto: 'L' }, { valor: 'UNID', texto: 'UNID' },
-]
 
 function FormularioIngrediente({ id }: { id: number }) {
   const productos = useProductos()
@@ -144,7 +141,7 @@ function FormularioIngrediente({ id }: { id: number }) {
       <Campo etiqueta="Cantidad" inputMode="decimal" placeholder="25" value={cantidad}
         onChange={(e) => setCantidad(e.target.value)}
         error={cantidad && cantidadNum === null ? 'Cantidad no válida' : errorDe(anadir.error, 'cantidad')} />
-      <Chips etiqueta="Unidad" opciones={UNIDADES} valor={unidad} onCambio={setUnidad} />
+      <Chips etiqueta="Unidad" opciones={OPCIONES_UNIDAD} valor={unidad} onCambio={setUnidad} />
       {anadir.error && !errorDe(anadir.error, 'idProducto') && !errorDe(anadir.error, 'cantidad') && (
         <MensajeError error={anadir.error} />
       )}
@@ -154,13 +151,13 @@ function FormularioIngrediente({ id }: { id: number }) {
 }
 
 function PrecioVenta({ elaboracion, datos }: { elaboracion: Elaboracion; datos: Escandallo }) {
-  const tiposIva = useTiposIva()
   const actualizar = useActualizarElaboracion(elaboracion.id)
   // Los inputs guardan TEXTO (lo que escribe el usuario, con coma); se convierte al guardar.
   const aTexto = (n: number | null) => (n === null ? '' : formatearNumero(n))
   const [precio, setPrecio] = useState(aTexto(elaboracion.precioVenta))
   const [objetivo, setObjetivo] = useState(aTexto(elaboracion.foodCostObjetivo))
-  const [idIva, setIdIva] = useState(elaboracion.idTipoIvaVenta)
+  // El IVA de venta ya no se elige en pantalla (todo se muestra con IVA); se conserva el guardado.
+  const idIva = elaboracion.idTipoIvaVenta
   const [nombre, setNombre] = useState(elaboracion.nombre)
 
   // Campo vacío = null (opcional). Texto inválido = undefined (bloquea el guardado).
@@ -183,19 +180,23 @@ function PrecioVenta({ elaboracion, datos }: { elaboracion: Elaboracion; datos: 
       <h2 id="titulo-venta" className="titulo-grupo" style={{ margin: 0 }}>Precio de venta</h2>
 
       {/* Resultados primero: es lo que se viene a consultar */}
-      {datos.precioSugeridoConIva !== null && (
+      {datos.precioSugerido !== null && (
         <p className="mensaje exito" style={{ margin: 0 }}>
-          Para un food cost del {formatearNumero(datos.foodCostObjetivo!)} %, ponlo en carta a{' '}
-          <strong>{formatearEuros(datos.precioSugeridoConIva)}</strong>{' '}
-          <span className="secundario">({formatearEuros(datos.precioSugerido!)} sin IVA)</span>
+          💡 Para que los ingredientes sean el {formatearNumero(datos.foodCostObjetivo!)} % del precio, ponlo en carta a{' '}
+          <strong>{formatearEuros(datos.precioSugerido)}</strong>
         </p>
       )}
       {datos.margen !== null && (
         <div className={`mensaje ${foodCostBien ? 'exito' : 'aviso'}`}>
-          Con {formatearEuros(datos.precioVenta!)} en carta ganas{' '}
+          {/* Resta simple con IVA: cuadra con las cifras que se ven (carta − coste). */}
+          Vendiéndolo a {formatearEuros(datos.precioVenta!)} te quedan{' '}
           <strong>{formatearEuros(datos.margen)}</strong> por unidad
-          {datos.foodCost !== null && <> · food cost <strong>{formatearNumero(datos.foodCost)} %</strong></>}
-          <div className="secundario">Precio sin IVA: {formatearEuros(datos.precioVentaSinIva!)}</div>
+          {datos.foodCost !== null && (
+            <div className="secundario">
+              Los ingredientes son el {formatearNumero(datos.foodCost)} % del precio
+              {foodCostBien ? ' ✓' : ' — es alto: revisa el precio o las cantidades'}
+            </div>
+          )}
         </div>
       )}
 
@@ -203,17 +204,13 @@ function PrecioVenta({ elaboracion, datos }: { elaboracion: Elaboracion; datos: 
         <Campo etiqueta="Nombre de la receta" value={nombre} maxLength={100}
           onChange={(e) => setNombre(e.target.value)} error={errorDe(actualizar.error, 'nombre')} />
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 12 }}>
-          <Campo etiqueta="Precio carta (€)" inputMode="decimal" placeholder="2,50" value={precio}
+          <Campo etiqueta="Precio en carta (€)" inputMode="decimal" placeholder="2,50" value={precio}
             onChange={(e) => setPrecio(e.target.value)}
             error={precioNum === undefined ? 'No válido' : errorDe(actualizar.error, 'precioVenta')} />
-          <Campo etiqueta="Food cost obj. (%)" inputMode="decimal" placeholder="30" value={objetivo}
+          <Campo etiqueta="Coste objetivo (%)" inputMode="decimal" placeholder="30" value={objetivo}
             onChange={(e) => setObjetivo(e.target.value)}
             error={objetivoNum === undefined ? 'No válido' : errorDe(actualizar.error, 'foodCostObjetivo')} />
         </div>
-        {tiposIva.data && (
-          <Chips etiqueta="IVA de venta" valor={idIva} onCambio={setIdIva}
-            opciones={tiposIva.data.map((t) => ({ valor: t.id, texto: `${t.porcentaje} %` }))} />
-        )}
         <MensajeError error={actualizar.error} />
         <button className="boton" type="submit"
           disabled={precioNum === undefined || objetivoNum === undefined || actualizar.isPending}>

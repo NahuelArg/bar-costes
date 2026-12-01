@@ -164,7 +164,7 @@ export interface LineaEscandallo {
   coste: number | null
 }
 
-/** Importes SIN IVA salvo precioVenta y los "ConIva". null = no se puede calcular. */
+/** TODO con IVA (coste, precio de carta, margen). null = no se puede calcular. */
 export interface Escandallo {
   id: number
   nombre: string
@@ -175,9 +175,7 @@ export interface Escandallo {
   completo: boolean
   foodCostObjetivo: number | null
   precioSugerido: number | null
-  precioSugeridoConIva: number | null
   precioVenta: number | null
-  precioVentaSinIva: number | null
   margen: number | null
   foodCost: number | null
 }

@@ -86,24 +86,24 @@ class ComparadorApiIntegrationTest {
                 // Fila 0: la más barata en KG
                 .andExpect(jsonPath("$.filas[0].idArticulo").value(bolsa500g))
                 .andExpect(jsonPath("$.filas[0].unidadBase").value("KG"))
-                .andExpect(jsonPath("$.filas[0].costePorUnidadBase").value(2.80))
-                .andExpect(jsonPath("$.filas[0].costePorUnidadBaseConIva").value(3.08))
+                .andExpect(jsonPath("$.filas[0].costePorUnidadBase").value(2.55))         // 1.40 / 1.10 / 0.5
+                .andExpect(jsonPath("$.filas[0].costePorUnidadBaseConIva").value(2.80))   // importe ya con IVA
                 .andExpect(jsonPath("$.filas[0].masBarato").value(true))
                 // Fila 1: caja en p1 con el precio vigente (no el antiguo ni el futuro)
                 .andExpect(jsonPath("$.filas[1].idArticulo").value(caja8x1kg))
                 .andExpect(jsonPath("$.filas[1].idProveedor").value(p1))
                 .andExpect(jsonPath("$.filas[1].fechaPrecio").value("2026-11-20"))
                 .andExpect(jsonPath("$.filas[1].importe").value(24.00))
-                .andExpect(jsonPath("$.filas[1].costePorUnidadBase").value(3.00))
-                .andExpect(jsonPath("$.filas[1].costePorUnidadBaseConIva").value(3.30))
+                .andExpect(jsonPath("$.filas[1].costePorUnidadBase").value(2.73))
+                .andExpect(jsonPath("$.filas[1].costePorUnidadBaseConIva").value(3.00))
                 .andExpect(jsonPath("$.filas[1].masBarato").value(false))
                 // Fila 2: caja en p2
                 .andExpect(jsonPath("$.filas[2].idProveedor").value(p2))
-                .andExpect(jsonPath("$.filas[2].costePorUnidadBase").value(3.25))
+                .andExpect(jsonPath("$.filas[2].costePorUnidadBaseConIva").value(3.25))
                 .andExpect(jsonPath("$.filas[2].masBarato").value(false))
                 // Fila 3: UNID se compara aparte; es la única, así que es la más barata de su grupo
                 .andExpect(jsonPath("$.filas[3].unidadBase").value("UNID"))
-                .andExpect(jsonPath("$.filas[3].costePorUnidadBase").value(0.50))
+                .andExpect(jsonPath("$.filas[3].costePorUnidadBaseConIva").value(0.50))
                 .andExpect(jsonPath("$.filas[3].masBarato").value(true));
     }
 
@@ -132,18 +132,18 @@ class ComparadorApiIntegrationTest {
         mvc.perform(get("/api/productos/" + producto + "/comparador"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mermaPorcentaje").value(8))
-                .andExpect(jsonPath("$.filas[0].costePorUnidadBase").value(2.20))
+                .andExpect(jsonPath("$.filas[0].costePorUnidadBaseConIva").value(2.20))
                 .andExpect(jsonPath("$.filas[0].cantidadFormato").value(50))
                 .andExpect(jsonPath("$.filas[0].cantidadMermada").value(4))
                 // Ordenadas de mayor a menor: la caña primero
                 .andExpect(jsonPath("$.filas[0].raciones[0].nombre").value("Caña"))
                 .andExpect(jsonPath("$.filas[0].raciones[0].racionesPorFormato").value(92))
-                .andExpect(jsonPath("$.filas[0].raciones[0].costePorRacion").value(1.20))
-                .andExpect(jsonPath("$.filas[0].raciones[0].costePorRacionConIva").value(1.45))
+                .andExpect(jsonPath("$.filas[0].raciones[0].costePorRacion").value(0.99))        // sin IVA
+                .andExpect(jsonPath("$.filas[0].raciones[0].costePorRacionConIva").value(1.20))  // 110 * 0.5 / 46
                 .andExpect(jsonPath("$.filas[0].raciones[1].nombre").value("Zurito"))
                 .andExpect(jsonPath("$.filas[0].raciones[1].racionesPorFormato").value(131))
-                .andExpect(jsonPath("$.filas[0].raciones[1].costePorRacion").value(0.84))
-                .andExpect(jsonPath("$.filas[0].raciones[1].costePorRacionConIva").value(1.01));
+                .andExpect(jsonPath("$.filas[0].raciones[1].costePorRacion").value(0.69))
+                .andExpect(jsonPath("$.filas[0].raciones[1].costePorRacionConIva").value(0.84));
     }
 
     @Test

@@ -5,14 +5,8 @@ import type { Racion, UnidadMedida } from '../api/types'
 import { formatearNumero, parsearDecimal } from '../lib/formato'
 import { BotonBorrar, FilaEditable } from './Editable'
 import { Campo, Chips, MensajeError, errorDe } from './ui'
+import { cantidadConUnidad, OPCIONES_UNIDAD } from '../lib/textos'
 
-const UNIDADES: { valor: UnidadMedida; texto: string }[] = [
-  { valor: 'ML', texto: 'ML' },
-  { valor: 'L', texto: 'L' },
-  { valor: 'G', texto: 'G' },
-  { valor: 'KG', texto: 'KG' },
-  { valor: 'UNID', texto: 'UNID' },
-]
 
 /**
  * Panel para configurar cómo se sirve un producto (raciones) y cuánto se pierde
@@ -24,7 +18,7 @@ const UNIDADES: { valor: UnidadMedida; texto: string }[] = [
 export function ConfiguracionRaciones({ idProducto, merma }: { idProducto: number; merma: number }) {
   return (
     <details className="tarjeta">
-      <summary className="resumen-desplegable">⚙️ Raciones y merma</summary>
+      <summary className="resumen-desplegable">⚙️ Raciones y merma (cañas, copas, lonchas…)</summary>
       <div className="contenido" style={{ padding: '16px 0 0' }}>
         <FormularioMerma idProducto={idProducto} merma={merma} />
         <ListaRaciones idProducto={idProducto} />
@@ -72,7 +66,7 @@ function ListaRaciones({ idProducto }: { idProducto: number }) {
 
   if (raciones.isPending) return null
   if (raciones.data?.length === 0) {
-    return <p className="secundario">Aún no hay raciones. Añade p. ej. «Caña» 500 ML.</p>
+    return <p className="secundario">Aún no hay raciones. Añade cómo lo sirves, p. ej. «Caña» de 500 mililitros.</p>
   }
   return (
     <>
@@ -88,7 +82,7 @@ function ListaRaciones({ idProducto }: { idProducto: number }) {
             )}>
               <div className="fila-racion">
                 <span>
-                  <strong>{r.nombre}</strong> · {formatearNumero(r.cantidad)} {r.unidadMedida}
+                  <strong>{r.nombre}</strong> · {cantidadConUnidad(r.cantidad, r.unidadMedida)}
                 </span>
               </div>
             </FilaEditable>
@@ -136,7 +130,7 @@ function FormularioRacion({ idProducto, inicial, onHecho }: { idProducto: number
           onChange={(e) => setCantidad(e.target.value)}
           error={cantidad && cantidadNum === null ? 'No válida' : errorDe(mutacion.error, 'cantidad')} />
       </div>
-      <Chips etiqueta="Unidad" opciones={UNIDADES} valor={unidad} onCambio={setUnidad} />
+      <Chips etiqueta="Unidad" opciones={OPCIONES_UNIDAD} valor={unidad} onCambio={setUnidad} />
       {/* El 409 (nombre repetido) no es de un campo: se muestra como mensaje general. */}
       {mutacion.error && !errorDe(mutacion.error, 'nombre') && !errorDe(mutacion.error, 'cantidad') && (
         <MensajeError error={mutacion.error} />

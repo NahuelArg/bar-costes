@@ -33,6 +33,8 @@ public final class CalculadoraCostes {
     public static final int ESCALA_INTERNA = 4;
     public static final int ESCALA_VISUAL = 2;
     public static final RoundingMode REDONDEO = RoundingMode.HALF_UP;
+    /** Decimales de los pasos intermedios que no son exactos (p. ej. quitar el IVA). */
+    static final int ESCALA_INTERMEDIA = 10;
 
     private static final BigDecimal CIEN = new BigDecimal("100");
 
@@ -82,6 +84,19 @@ public final class CalculadoraCostes {
                                                       BigDecimal porcentajeIva) {
         BigDecimal cantidad = cantidadEnUnidadBase(unidadesPorFormato, contenidoPorUnidad, unidad);
         return conIva(importe, porcentajeIva).divide(cantidad, ESCALA_INTERNA, REDONDEO);
+    }
+
+    /**
+     * Quita el IVA a un importe que lo incluye: 133.10 con 21 % -> 110.
+     *
+     * Los importes que se apuntan en la app son lo PAGADO (IVA incluido, lo que pone el
+     * ticket). Dividir por 1.21 no siempre da un número exacto, así que usamos 10
+     * decimales intermedios (ESCALA_INTERMEDIA) y se redondea UNA vez al final del
+     * cálculo que lo use: así no se arrastran errores de redondeo.
+     */
+    public static BigDecimal quitarIva(BigDecimal importeConIva, BigDecimal porcentajeIva) {
+        BigDecimal factorIva = BigDecimal.ONE.add(porcentajeIva.divide(CIEN));
+        return importeConIva.divide(factorIva, ESCALA_INTERMEDIA, REDONDEO);
     }
 
     /** Importe con IVA, EXACTO (sin redondear): 110 con 21 % -> 133.10. */
