@@ -33,4 +33,7 @@ public interface ArticuloRepository extends JpaRepository<Articulo, Integer> {
     @Override
     @EntityGraph(attributePaths = "producto")
     Optional<Articulo> findById(Integer id);
+
+    /** Para impedir borrar un producto que aún tiene artículos. */
+    long countByProductoId(Integer idProducto);
 }

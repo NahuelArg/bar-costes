@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 
-import { useCrearArticulo, useProductos } from '../api/hooks'
+import { useBorrarArticulo, useCrearArticulo, useEditarArticulo, useProductos } from '../api/hooks'
 import type { Articulo, UnidadMedida } from '../api/types'
 import { parsearDecimal } from '../lib/formato'
+import { BotonBorrar } from './Editable'
 import { Campo, Chips, MensajeError, errorDe } from './ui'
 
 const UNIDADES: { valor: UnidadMedida; texto: string }[] = [
@@ -26,18 +27,25 @@ const UNIDADES: { valor: UnidadMedida; texto: string }[] = [
 export function FormularioArticulo({
   onCreado,
   idProductoInicial,
+  inicial,
 }: {
   onCreado: (a: Articulo) => void
   idProductoInicial?: number // si se llega desde un producto concreto, viene ya elegido
+  inicial?: Articulo // si viene, el formulario EDITA ese artículo en lugar de crear uno
 }) {
   const productos = useProductos()
   const crear = useCrearArticulo()
+  const editar = useEditarArticulo()
+  const borrar = useBorrarArticulo()
+  const mutacion = inicial ? editar : crear // la que está en uso (para su error y estado)
 
-  const [idProducto, setIdProducto] = useState(idProductoInicial ? String(idProductoInicial) : '')
-  const [formato, setFormato] = useState('')
-  const [unidades, setUnidades] = useState('1')
-  const [contenido, setContenido] = useState('')
-  const [unidad, setUnidad] = useState<UnidadMedida>()
+  const productoInicial = inicial?.idProducto ?? idProductoInicial
+  const [idProducto, setIdProducto] = useState(productoInicial ? String(productoInicial) : '')
+  const [formato, setFormato] = useState(inicial?.formato ?? '')
+  const [unidades, setUnidades] = useState(String(inicial?.unidadesPorFormato ?? 1))
+  // Los números se muestran con coma decimal (formato español) para poder editarlos.
+  const [contenido, setContenido] = useState(inicial ? String(inicial.contenidoPorUnidad).replace('.', ',') : '')
+  const [unidad, setUnidad] = useState<UnidadMedida | undefined>(inicial?.unidadMedida)
   const [erroresLocales, setErroresLocales] = useState<Record<string, string>>({})
 
   function enviar(e: FormEvent) {
@@ -53,21 +61,20 @@ export function FormularioArticulo({
     setErroresLocales(errores)
     if (Object.keys(errores).length > 0) return
 
-    crear.mutate(
-      {
+    const datos = {
         // Los campos vacíos se envían como null: el backend responde "es obligatorio".
         idProducto: idProducto ? Number(idProducto) : (null as unknown as number),
         formato,
         unidadesPorFormato: unidadesNum as number,
         contenidoPorUnidad: contenidoNum as number,
         unidadMedida: unidad as UnidadMedida,
-      },
-      { onSuccess: onCreado },
-    )
+    }
+    if (inicial) editar.mutate({ id: inicial.id, datos }, { onSuccess: onCreado })
+    else crear.mutate(datos, { onSuccess: onCreado })
   }
 
   // Error de un campo: primero el local, si no, el que devolvió el backend.
-  const err = (campo: string) => erroresLocales[campo] ?? errorDe(crear.error, campo)
+  const err = (campo: string) => erroresLocales[campo] ?? errorDe(mutacion.error, campo)
 
   return (
     <form onSubmit={enviar} className="contenido" style={{ padding: 0 }} noValidate>
@@ -123,10 +130,15 @@ export function FormularioArticulo({
 
       <Chips etiqueta="Unidad" opciones={UNIDADES} valor={unidad} onCambio={setUnidad} error={err('unidadMedida')} />
 
-      <MensajeError error={crear.error} />
-      <button className="boton" type="submit" disabled={crear.isPending}>
-        {crear.isPending ? 'Guardando…' : 'Crear artículo'}
+      <MensajeError error={mutacion.error} />
+      <button className="boton" type="submit" disabled={mutacion.isPending}>
+        {mutacion.isPending ? 'Guardando…' : inicial ? 'Guardar cambios' : 'Crear artículo'}
       </button>
+      {/* type="button" en BotonBorrar: no envía este formulario. */}
+      {inicial && (
+        <BotonBorrar id={inicial.id} nombre={`${inicial.nombreProducto} · ${inicial.formato}`}
+          mutacion={borrar} onBorrado={() => onCreado(inicial)} />
+      )}
     </form>
   )
 }

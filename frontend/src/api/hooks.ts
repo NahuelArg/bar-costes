@@ -196,3 +196,54 @@ export function useBorrarIngrediente(id: number) {
     onSuccess: invalidar,
   })
 }
+
+// ---------- Editar (PUT) y borrar (DELETE) ----------
+//
+// Editar o borrar algo del catálogo puede cambiar MUCHAS vistas a la vez (un precio
+// afecta al comparador, a las raciones y a los escandallos que usan ese producto).
+// En vez de calcular qué claves invalidar en cada caso, invalidamos TODA la caché:
+// invalidateQueries() sin queryKey. Con el volumen de datos de un bar es instantáneo,
+// y elimina una fuente clásica de errores (pantallas con datos viejos).
+
+function useInvalidarTodo() {
+  const qc = useQueryClient()
+  return () => qc.invalidateQueries()
+}
+
+/** Fábrica de mutaciones PUT: evita repetir el mismo código para cada recurso. */
+function useEditar<T, B>(ruta: string) {
+  const invalidar = useInvalidarTodo()
+  return useMutation({
+    mutationFn: ({ id, datos }: { id: number; datos: B }) => api.put<T>(`${ruta}/${id}`, datos),
+    onSuccess: invalidar,
+  })
+}
+
+function useBorrar(ruta: string) {
+  const invalidar = useInvalidarTodo()
+  return useMutation({
+    mutationFn: (id: number) => api.delete(`${ruta}/${id}`),
+    onSuccess: invalidar,
+  })
+}
+
+export const useEditarProducto = () => useEditar<Producto, ProductoRequest>('/api/productos')
+export const useBorrarProducto = () => useBorrar('/api/productos')
+export const useEditarProveedor = () => useEditar<Proveedor, ProveedorRequest>('/api/proveedores')
+export const useBorrarProveedor = () => useBorrar('/api/proveedores')
+export const useEditarArticulo = () => useEditar<Articulo, ArticuloRequest>('/api/articulos')
+export const useBorrarArticulo = () => useBorrar('/api/articulos')
+export const useEditarPrecio = () => useEditar<Precio, PrecioRequest>('/api/precios')
+export const useBorrarPrecio = () => useBorrar('/api/precios')
+export const useBorrarElaboracion = () => useBorrar('/api/elaboraciones')
+
+/** Historial de precios con filtros opcionales: GET /api/precios?idArticulo=&idProveedor= */
+export function usePrecios(filtros: { idArticulo?: number; idProveedor?: number }) {
+  const params = new URLSearchParams()
+  if (filtros.idArticulo !== undefined) params.set('idArticulo', String(filtros.idArticulo))
+  if (filtros.idProveedor !== undefined) params.set('idProveedor', String(filtros.idProveedor))
+  return useQuery({
+    queryKey: ['precios', filtros.idArticulo ?? null, filtros.idProveedor ?? null],
+    queryFn: () => api.get<Precio[]>(`/api/precios?${params}`),
+  })
+}

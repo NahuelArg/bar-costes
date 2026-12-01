@@ -90,6 +90,23 @@ public class ElaboracionService {
         ingredienteRepository.delete(i);
     }
 
+    @Transactional(readOnly = true)
+    public ElaboracionResponse obtener(Integer id) {
+        return ElaboracionResponse.from(buscar(id));
+    }
+
+    /**
+     * Los ingredientes se borran en la BD por ON DELETE CASCADE. Pero Hibernate no lo
+     * sabe: si alguno estuviera cargado en memoria, quedaría "huérfano" en la sesión.
+     * Por claridad los borramos explícitamente antes, en la misma transacción.
+     */
+    @Transactional
+    public void borrar(Integer id) {
+        Elaboracion e = buscar(id);
+        ingredienteRepository.deleteAll(ingredienteRepository.findByElaboracionIdOrderByIdAsc(id));
+        repository.delete(e);
+    }
+
     Elaboracion buscar(Integer id) {
         return repository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe la elaboración con id " + id));

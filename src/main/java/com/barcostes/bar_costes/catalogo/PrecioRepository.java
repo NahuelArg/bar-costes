@@ -20,6 +20,31 @@ public interface PrecioRepository extends JpaRepository<Precio, Integer> {
      */
     boolean existsByArticuloIdAndProveedorIdAndFecha(Integer idArticulo, Integer idProveedor, LocalDate fecha);
 
+    /** Para el PUT: ¿hay OTRO precio (id distinto) con el mismo articulo, proveedor y fecha? */
+    boolean existsByArticuloIdAndProveedorIdAndFechaAndIdNot(Integer idArticulo, Integer idProveedor,
+                                                             LocalDate fecha, Integer id);
+
+    long countByArticuloId(Integer idArticulo);
+
+    long countByProveedorId(Integer idProveedor);
+
+    /*
+     * Historial de precios con filtros OPCIONALES: si un parámetro llega null, la
+     * condición "(:x is null or ...)" es verdadera y ese filtro no se aplica.
+     * Así un solo método sirve para "todos", "de un artículo", "de un proveedor" o ambos.
+     * Orden: los más recientes primero (lo que interesa ver en un historial).
+     */
+    @Query("""
+            select p from Precio p
+              join fetch p.articulo a
+              join fetch a.producto
+              join fetch p.proveedor pr
+            where (:idArticulo is null or a.id = :idArticulo)
+              and (:idProveedor is null or pr.id = :idProveedor)
+            order by p.fecha desc, p.id desc
+            """)
+    List<Precio> buscar(@Param("idArticulo") Integer idArticulo, @Param("idProveedor") Integer idProveedor);
+
     /*
      * Historial de precios de TODOS los articulos de un producto, hasta una fecha.
      *

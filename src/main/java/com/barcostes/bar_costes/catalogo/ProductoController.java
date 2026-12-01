@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -46,5 +47,24 @@ public class ProductoController {
     @PutMapping("/{id}/merma")
     public ProductoResponse cambiarMerma(@PathVariable Integer id, @Valid @RequestBody MermaRequest request) {
         return service.cambiarMerma(id, request);
+    }
+
+    /** GET /{id} -> 200 con el recurso, o 404 si no existe. */
+    @GetMapping("/{id}")
+    public ProductoResponse obtener(@PathVariable Integer id) {
+        return service.obtener(id);
+    }
+
+    /** PUT /{id} -> 200 con el recurso actualizado. Mismas validaciones que el POST. */
+    @PutMapping("/{id}")
+    public ProductoResponse actualizar(@PathVariable Integer id, @Valid @RequestBody ProductoRequest request) {
+        return service.actualizar(id, request);
+    }
+
+    /** DELETE /{id} -> 204 sin cuerpo; 404 si no existe; 409 si tiene artículos o se usa en una receta. */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> borrar(@PathVariable Integer id) {
+        service.borrar(id);
+        return ResponseEntity.noContent().build();
     }
 }

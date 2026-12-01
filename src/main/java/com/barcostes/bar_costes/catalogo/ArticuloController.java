@@ -5,6 +5,8 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -63,5 +65,17 @@ public class ArticuloController {
     public ResponseEntity<ArticuloResponse> crear(@Valid @RequestBody ArticuloRequest request) {
         ArticuloResponse creado = service.crear(request);
         return ResponseEntity.created(URI.create("/api/articulos/" + creado.id())).body(creado);
+    }
+
+    @PutMapping("/{id}")
+    public ArticuloResponse actualizar(@PathVariable Integer id, @Valid @RequestBody ArticuloRequest request) {
+        return service.actualizar(id, request);
+    }
+
+    /** DELETE /{id} -> 204; 409 si el artículo tiene precios (hay que borrarlos antes). */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> borrar(@PathVariable Integer id) {
+        service.borrar(id);
+        return ResponseEntity.noContent().build();
     }
 }

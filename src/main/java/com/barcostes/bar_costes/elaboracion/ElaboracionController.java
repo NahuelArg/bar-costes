@@ -70,4 +70,16 @@ public class ElaboracionController {
         service.borrarIngrediente(id, idIngrediente);
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/{id}")
+    public ElaboracionResponse obtener(@PathVariable Integer id) {
+        return service.obtener(id);
+    }
+
+    /** DELETE /{id} -> 204. Sus ingredientes se borran con ella (ON DELETE CASCADE en la BD). */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> borrar(@PathVariable Integer id) {
+        service.borrar(id);
+        return ResponseEntity.noContent().build();
+    }
 }

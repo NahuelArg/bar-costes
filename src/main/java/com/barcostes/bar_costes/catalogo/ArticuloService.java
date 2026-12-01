@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.barcostes.bar_costes.comun.ConflictoException;
 import com.barcostes.bar_costes.comun.RecursoNoEncontradoException;
 import com.barcostes.bar_costes.comun.ReferenciaInvalidaException;
 
@@ -13,10 +14,13 @@ public class ArticuloService {
 
     private final ArticuloRepository repository;
     private final ProductoRepository productoRepository;
+    private final PrecioRepository precioRepository;
 
-    public ArticuloService(ArticuloRepository repository, ProductoRepository productoRepository) {
+    public ArticuloService(ArticuloRepository repository, ProductoRepository productoRepository,
+                           PrecioRepository precioRepository) {
         this.repository = repository;
         this.productoRepository = productoRepository;
+        this.precioRepository = precioRepository;
     }
 
     @Transactional(readOnly = true)
@@ -53,5 +57,32 @@ public class ArticuloService {
                 request.contenidoPorUnidad(),
                 request.unidadMedida()));
         return ArticuloResponse.from(articulo);
+    }
+
+    @Transactional
+    public ArticuloResponse actualizar(Integer id, ArticuloRequest request) {
+        Articulo articulo = buscar(id);
+        Producto producto = productoRepository.findById(request.idProducto())
+                .orElseThrow(() -> new ReferenciaInvalidaException("idProducto",
+                        "No existe el producto con id " + request.idProducto()));
+        articulo.actualizar(producto, request.formato().trim(), request.unidadesPorFormato(),
+                request.contenidoPorUnidad(), request.unidadMedida());
+        return ArticuloResponse.from(articulo);
+    }
+
+    @Transactional
+    public void borrar(Integer id) {
+        Articulo articulo = buscar(id);
+        long precios = precioRepository.countByArticuloId(id);
+        if (precios > 0) {
+            throw new ConflictoException("No se puede borrar el artículo '" + articulo.getFormato() + "': tiene "
+                    + precios + " precio(s). Bórralos antes.");
+        }
+        repository.delete(articulo);
+    }
+
+    private Articulo buscar(Integer id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el articulo con id " + id));
     }
 }

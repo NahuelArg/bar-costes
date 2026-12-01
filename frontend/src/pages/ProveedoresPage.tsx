@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 
-import { useCrearProveedor, useProveedores } from '../api/hooks'
-import type { TipoProveedor } from '../api/types'
+import { useBorrarProveedor, useCrearProveedor, useEditarProveedor, useProveedores } from '../api/hooks'
+import type { Proveedor, TipoProveedor } from '../api/types'
+import { BotonBorrar, FilaEditable } from '../components/Editable'
 import { Campo, Cargando, Chips, MensajeError, errorDe } from '../components/ui'
 import { SeccionCatalogo } from './SeccionCatalogo'
 
@@ -16,15 +17,19 @@ export function ProveedoresPage() {
   const lista = (proveedores.data ?? []).slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
 
   return (
-    <SeccionCatalogo textoNuevo="Nuevo proveedor" formulario={(cerrar) => <FormularioProveedor onCreado={cerrar} />}>
+    <SeccionCatalogo textoNuevo="Nuevo proveedor" formulario={(cerrar) => <FormularioProveedor onHecho={cerrar} />}>
       {proveedores.isPending && <Cargando />}
       <MensajeError error={proveedores.error} />
       {proveedores.isSuccess && lista.length === 0 && <p className="vacio">No hay proveedores.</p>}
       <ul className="lista">
         {lista.map((p) => (
-          <li key={p.id} className="tarjeta">
-            <strong>{p.nombre}</strong>{' '}
-            <span className="secundario">· {TIPOS.find((t) => t.valor === p.tipoProveedor)?.texto}</span>
+          <li key={p.id}>
+            <FilaEditable etiqueta={p.nombre} editor={(cerrar) => <FormularioProveedor inicial={p} onHecho={cerrar} />}>
+              <div className="tarjeta">
+                <strong>{p.nombre}</strong>{' '}
+                <span className="secundario">· {TIPOS.find((t) => t.valor === p.tipoProveedor)?.texto}</span>
+              </div>
+            </FilaEditable>
           </li>
         ))}
       </ul>
@@ -32,25 +37,33 @@ export function ProveedoresPage() {
   )
 }
 
-function FormularioProveedor({ onCreado }: { onCreado: () => void }) {
+function FormularioProveedor({ inicial, onHecho }: { inicial?: Proveedor; onHecho: () => void }) {
   const crear = useCrearProveedor()
-  const [nombre, setNombre] = useState('')
-  const [tipo, setTipo] = useState<TipoProveedor>()
+  const editar = useEditarProveedor()
+  const borrar = useBorrarProveedor()
+  const mutacion = inicial ? editar : crear
+  const [nombre, setNombre] = useState(inicial?.nombre ?? '')
+  const [tipo, setTipo] = useState<TipoProveedor | undefined>(inicial?.tipoProveedor)
 
   function enviar(e: FormEvent) {
     e.preventDefault()
-    crear.mutate({ nombre, tipo: tipo as TipoProveedor }, { onSuccess: onCreado })
+    const datos = { nombre, tipo: tipo as TipoProveedor }
+    if (inicial) editar.mutate({ id: inicial.id, datos }, { onSuccess: onHecho })
+    else crear.mutate(datos, { onSuccess: onHecho })
   }
 
   return (
-    <form onSubmit={enviar} className="contenido" style={{ padding: 0 }} noValidate>
-      <Campo etiqueta="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)}
-        maxLength={100} autoFocus error={errorDe(crear.error, 'nombre')} />
-      <Chips etiqueta="Tipo" opciones={TIPOS} valor={tipo} onCambio={setTipo} error={errorDe(crear.error, 'tipo')} />
-      <MensajeError error={crear.error} />
-      <button className="boton" type="submit" disabled={crear.isPending}>
-        {crear.isPending ? 'Guardando…' : 'Crear proveedor'}
-      </button>
-    </form>
+    <div className="contenido" style={{ padding: 0 }}>
+      <form onSubmit={enviar} className="contenido" style={{ padding: 0 }} noValidate>
+        <Campo etiqueta="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)}
+          maxLength={100} autoFocus={!inicial} error={errorDe(mutacion.error, 'nombre')} />
+        <Chips etiqueta="Tipo" opciones={TIPOS} valor={tipo} onCambio={setTipo} error={errorDe(mutacion.error, 'tipo')} />
+        {mutacion.error && !errorDe(mutacion.error, 'nombre') && <MensajeError error={mutacion.error} />}
+        <button className="boton" type="submit" disabled={mutacion.isPending}>
+          {mutacion.isPending ? 'Guardando…' : inicial ? 'Guardar cambios' : 'Crear proveedor'}
+        </button>
+      </form>
+      {inicial && <BotonBorrar id={inicial.id} nombre={inicial.nombre} mutacion={borrar} onBorrado={onHecho} />}
+    </div>
   )
 }

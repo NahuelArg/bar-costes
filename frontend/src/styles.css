@@ -378,6 +378,44 @@ h1, h2, h3, p, span, strong, label, button {
   font-variant-numeric: tabular-nums;
 }
 
+/* Filas editables del catálogo */
+.fila-editable {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fila-editable-cabecera {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.fila-editable-contenido {
+  flex: 1;
+  min-width: 0; /* deja que el contenido se encoja en lugar de empujar el botón fuera */
+}
+
+.boton-icono.editar {
+  color: var(--color-primario);
+  border: 1px solid var(--color-borde);
+  background: var(--color-superficie);
+  min-width: var(--toque);
+}
+
+.boton.peligro {
+  background: transparent;
+  border-color: var(--color-error-texto);
+  color: var(--color-error-texto);
+}
+
+/* Dos botones en la misma fila (p. ej. "Actualizar precio" e "Historial") */
+.botones-dos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
 /* ---------- Formularios ---------- */
 
 .campo {

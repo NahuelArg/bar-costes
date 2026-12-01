@@ -192,9 +192,13 @@ function TarjetaOferta({ fila, hoy, merma }: { fila: FilaComparador; hoy: string
           ))}
         </div>
       )}
-      <div className="acciones">
+      <div className="acciones botones-dos">
         <Link className="boton secundario-btn" to={urlActualizar}>
-          Actualizar precio
+          ＋ Precio
+        </Link>
+        {/* Historial: ver, corregir o borrar los precios de este artículo en este proveedor */}
+        <Link className="boton secundario-btn" to={`/precios?articulo=${fila.idArticulo}&proveedor=${fila.idProveedor}`}>
+          Historial
         </Link>
       </div>
     </article>

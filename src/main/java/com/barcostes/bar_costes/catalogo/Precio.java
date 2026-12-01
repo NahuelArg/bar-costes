@@ -63,6 +63,13 @@ public class Precio {
         this.importe = importe;
     }
 
+    public void actualizar(Articulo articulo, Proveedor proveedor, LocalDate fecha, BigDecimal importe) {
+        this.articulo = articulo;
+        this.proveedor = proveedor;
+        this.fecha = fecha;
+        this.importe = importe;
+    }
+
     public Integer getId() { return id; }
     public Articulo getArticulo() { return articulo; }
     public Proveedor getProveedor() { return proveedor; }

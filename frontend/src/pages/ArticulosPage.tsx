@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { useArticulos } from '../api/hooks'
+import { FilaEditable } from '../components/Editable'
 import { FormularioArticulo } from '../components/FormularioArticulo'
 import { Cargando, MensajeError } from '../components/ui'
 import { coincide, describirFormato } from '../lib/formato'
@@ -22,9 +23,14 @@ export function ArticulosPage() {
       {articulos.isSuccess && lista.length === 0 && <p className="vacio">No hay artículos.</p>}
       <ul className="lista">
         {lista.map((a) => (
-          <li key={a.id} className="tarjeta">
-            <strong>{a.nombreProducto}</strong>
-            <div className="secundario">{describirFormato(a)}</div>
+          <li key={a.id}>
+            <FilaEditable etiqueta={`${a.nombreProducto} ${a.formato}`}
+              editor={(cerrar) => <FormularioArticulo inicial={a} onCreado={cerrar} />}>
+              <div className="tarjeta">
+                <strong>{a.nombreProducto}</strong>
+                <div className="secundario">{describirFormato(a)}</div>
+              </div>
+            </FilaEditable>
           </li>
         ))}
       </ul>

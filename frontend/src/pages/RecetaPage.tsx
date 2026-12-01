@@ -2,10 +2,11 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
 import {
-  useActualizarElaboracion, useAnadirIngrediente, useBorrarIngrediente, useElaboraciones,
+  useActualizarElaboracion, useAnadirIngrediente, useBorrarElaboracion, useBorrarIngrediente, useElaboraciones,
   useEscandallo, useProductos, useTiposIva,
 } from '../api/hooks'
 import type { Elaboracion, Escandallo, LineaEscandallo, UnidadMedida } from '../api/types'
+import { BotonBorrar } from '../components/Editable'
 import { Cabecera, Campo, Cargando, Chips, MensajeError, errorDe } from '../components/ui'
 import { describirFormato, formatearEuros, formatearNumero, parsearDecimal } from '../lib/formato'
 
@@ -19,6 +20,7 @@ export function RecetaPage() {
   const escandallo = useEscandallo(id)
   // Los datos editables (precio, objetivo, IVA) vienen del listado de elaboraciones.
   const elaboracion = useElaboraciones().data?.find((e) => e.id === id)
+  const borrar = useBorrarElaboracion()
   const datos = escandallo.data
 
   return (
@@ -35,6 +37,8 @@ export function RecetaPage() {
             <ResumenCoste datos={datos} />
             <Ingredientes id={id} lineas={datos.ingredientes} />
             {elaboracion && <PrecioVenta key={elaboracion.id} elaboracion={elaboracion} datos={datos} />}
+            {/* Al borrar, volvemos al listado: esta receta ya no existe. */}
+            <BotonBorrar id={id} nombre={datos.nombre} mutacion={borrar} onBorrado={() => navigate('/recetas')} />
           </>
         )}
       </main>
@@ -157,6 +161,7 @@ function PrecioVenta({ elaboracion, datos }: { elaboracion: Elaboracion; datos: 
   const [precio, setPrecio] = useState(aTexto(elaboracion.precioVenta))
   const [objetivo, setObjetivo] = useState(aTexto(elaboracion.foodCostObjetivo))
   const [idIva, setIdIva] = useState(elaboracion.idTipoIvaVenta)
+  const [nombre, setNombre] = useState(elaboracion.nombre)
 
   // Campo vacío = null (opcional). Texto inválido = undefined (bloquea el guardado).
   const leer = (t: string) => (t.trim() === '' ? null : parsearDecimal(t, 2) ?? undefined)
@@ -166,7 +171,7 @@ function PrecioVenta({ elaboracion, datos }: { elaboracion: Elaboracion; datos: 
   function guardar(e: FormEvent) {
     e.preventDefault()
     if (precioNum === undefined || objetivoNum === undefined) return
-    actualizar.mutate({ nombre: elaboracion.nombre, idTipoIvaVenta: idIva, precioVenta: precioNum, foodCostObjetivo: objetivoNum })
+    actualizar.mutate({ nombre, idTipoIvaVenta: idIva, precioVenta: precioNum, foodCostObjetivo: objetivoNum })
   }
 
   // Color del food cost: verde si cumple el objetivo (o <= 35 % si no hay objetivo).
@@ -195,6 +200,8 @@ function PrecioVenta({ elaboracion, datos }: { elaboracion: Elaboracion; datos: 
       )}
 
       <form onSubmit={guardar} className="contenido" style={{ padding: 0 }} noValidate>
+        <Campo etiqueta="Nombre de la receta" value={nombre} maxLength={100}
+          onChange={(e) => setNombre(e.target.value)} error={errorDe(actualizar.error, 'nombre')} />
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 12 }}>
           <Campo etiqueta="Precio carta (€)" inputMode="decimal" placeholder="2,50" value={precio}
             onChange={(e) => setPrecio(e.target.value)}

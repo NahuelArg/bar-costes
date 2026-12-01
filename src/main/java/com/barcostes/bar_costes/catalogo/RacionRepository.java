@@ -10,4 +10,7 @@ public interface RacionRepository extends JpaRepository<Racion, Integer> {
     List<Racion> findByProductoIdOrderByCantidadDesc(Integer idProducto);
 
     boolean existsByProductoIdAndNombreIgnoreCase(Integer idProducto, String nombre);
+
+    /** Al borrar un producto se borran sus raciones (no tienen sentido sin él). */
+    void deleteByProductoId(Integer idProducto);
 }

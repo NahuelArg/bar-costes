@@ -81,6 +81,19 @@ public class Articulo {
         this.unidadMedida = unidadMedida;
     }
 
+    /**
+     * Métodos de negocio en lugar de setters sueltos: se cambia todo a la vez y en un
+     * único sitio, así la entidad nunca queda "a medias".
+     */
+    public void actualizar(Producto producto, String formato, Integer unidadesPorFormato,
+                           BigDecimal contenidoPorUnidad, UnidadMedida unidadMedida) {
+        this.producto = producto;
+        this.formato = formato;
+        this.unidadesPorFormato = unidadesPorFormato;
+        this.contenidoPorUnidad = contenidoPorUnidad;
+        this.unidadMedida = unidadMedida;
+    }
+
     // Solo getters (sin setters): la entidad no se modifica desde fuera de forma arbitraria.
     public Integer getId() { return id; }
     public Producto getProducto() { return producto; }

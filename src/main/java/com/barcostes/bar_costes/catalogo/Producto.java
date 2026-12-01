@@ -53,6 +53,12 @@ public class Producto {
         return tipoIva;
     }
 
+    /** Cambia los datos editables (la merma tiene su propio método y endpoint). */
+    public void actualizar(String nombre, TipoIva tipoIva){
+        this.nombre = nombre;
+        this.tipoIva = tipoIva;
+    }
+
     public BigDecimal getMermaPorcentaje(){
         return mermaPorcentaje;
     }
