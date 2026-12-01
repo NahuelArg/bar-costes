@@ -1,0 +1,497 @@
+/*
+ * Estilos mobile-first: las reglas base son para el móvil (360 px) y, al final,
+ * una media query (min-width) mejora la vista en pantallas grandes.
+ *
+ * Tokens de diseño (design tokens): colores, espacios y tamaños como variables CSS.
+ * Cambiar el aspecto de toda la app = cambiar unas pocas variables.
+ */
+:root {
+  --color-fondo: #f4f5f2;
+  --color-superficie: #ffffff;
+  --color-texto: #1c2321;
+  --color-texto-suave: #5b6663;
+  --color-borde: #d9ddd8;
+  --color-primario: #1f6f5c;
+  --color-primario-texto: #ffffff;
+  --color-barato: #e3f4ec;
+  --color-barato-borde: #2e9a6c;
+  --color-aviso: #fff4d6;
+  --color-aviso-texto: #7a5300;
+  --color-error: #fde8e8;
+  --color-error-texto: #a12020;
+
+  --radio: 12px;
+  --espacio: 16px;
+  /* Tamaño mínimo de lo que se toca con el dedo. Apple recomienda 44 px y
+     Material Design 48 px; usamos 52 px porque la app se usa de pie, con prisa. */
+  --toque: 52px;
+  --alto-nav: 64px;
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-fondo: #121614;
+    --color-superficie: #1c2220;
+    --color-texto: #e8ecea;
+    --color-texto-suave: #a3aeaa;
+    --color-borde: #34403c;
+    --color-primario: #4fbf9c;
+    --color-primario-texto: #0d1f19;
+    --color-barato: #183a2d;
+    --color-barato-borde: #4fbf9c;
+    --color-aviso: #3d3113;
+    --color-aviso-texto: #f2cf7a;
+    --color-error: #3e1c1c;
+    --color-error-texto: #f4a3a3;
+  }
+}
+
+/* box-sizing: border-box hace que padding y borde cuenten DENTRO del ancho.
+   Sin esto, un input con width:100% + padding se sale de la pantalla
+   (causa nº 1 del scroll horizontal). */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* Evita que el móvil agrande el texto por su cuenta al girar la pantalla. */
+  -webkit-text-size-adjust: 100%;
+  /* Quita el recuadro azul que pintan los móviles al tocar un botón o enlace;
+     ya damos nuestro propio estado visual (:active, aria-pressed). */
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* 16 px mínimo: en iPhone, un input con letra menor provoca zoom automático al enfocarlo. */
+  font-size: 16px;
+  line-height: 1.4;
+  /* Red de seguridad contra el scroll horizontal. Lo correcto es que nada se
+     salga, pero si algo lo hace, no se rompe toda la pantalla. */
+  overflow-x: hidden;
+}
+
+/* Textos largos sin espacios (nombres de proveedor, etc.) parten línea en vez de desbordar. */
+h1, h2, h3, p, span, strong, label, button {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Estructura ---------- */
+
+.app {
+  min-height: 100dvh; /* dvh = alto real visible en móvil (descuenta la barra del navegador) */
+  /* Hueco para la barra inferior fija + la zona segura del iPhone (barra de inicio). */
+  padding-bottom: calc(var(--alto-nav) + env(safe-area-inset-bottom) + var(--espacio));
+}
+
+.cabecera {
+  position: sticky; /* se queda arriba al hacer scroll */
+  top: 0;
+  z-index: 10;
+  background: var(--color-primario);
+  color: var(--color-primario-texto);
+  padding: 12px var(--espacio);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+}
+
+.cabecera h1 {
+  font-size: 1.2rem;
+  margin: 0;
+  flex: 1;
+  min-width: 0; /* permite que el título se encoja dentro del flex en vez de empujar */
+}
+
+.contenido {
+  padding: var(--espacio);
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio);
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* ---------- Barra de navegación inferior ----------
+   Abajo porque es donde llega el pulgar (thumb zone) con el móvil en una mano. */
+.nav-inferior {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr); /* 3 columnas iguales: caben de sobra en 360 px */
+  background: var(--color-superficie);
+  border-top: 1px solid var(--color-borde);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.nav-inferior a {
+  min-height: var(--alto-nav);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--color-texto-suave);
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.nav-inferior a .icono {
+  font-size: 1.4rem;
+  line-height: 1;
+  /* Todos los iconos con la misma caja (40 px) para que los textos queden alineados,
+     aunque el del centro tenga círculo de fondo. */
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+}
+
+.nav-inferior a.active {
+  color: var(--color-primario);
+}
+
+/* El botón central "+ Precio" destaca: es la acción más frecuente. */
+.nav-inferior a.nav-principal .icono {
+  background: var(--color-primario);
+  color: var(--color-primario-texto);
+  border-radius: 999px;
+}
+
+/* ---------- Tarjetas y listas ---------- */
+
+.tarjeta {
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  padding: var(--espacio);
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Fila de lista que es un botón entero: toda la fila es zona táctil. */
+.fila-boton {
+  width: 100%;
+  min-height: var(--toque);
+  padding: 12px var(--espacio);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.fila-boton:active {
+  background: var(--color-fondo);
+}
+
+.fila-boton .principal {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.secundario {
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+}
+
+/* ---------- Comparador ---------- */
+
+.oferta {
+  display: grid;
+  /* Dos columnas: datos a la izquierda (se encogen) y precio a la derecha (su ancho). */
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: start;
+}
+
+.oferta .principal {
+  /* Columna: proveedor, formato, fecha y etiquetas, cada uno en su línea. */
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.oferta .proveedor {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.oferta .coste {
+  text-align: right;
+}
+
+.oferta .coste strong {
+  display: block;
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums; /* cifras del mismo ancho: los precios se alinean */
+}
+
+.oferta .acciones {
+  grid-column: 1 / -1; /* ocupa las dos columnas */
+  margin-top: 8px;
+}
+
+.oferta.barata {
+  background: var(--color-barato);
+  border: 2px solid var(--color-barato-borde);
+}
+
+.etiqueta {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.etiqueta.barata {
+  background: var(--color-barato-borde);
+  color: #fff;
+}
+
+.etiqueta.aviso {
+  background: var(--color-aviso);
+  color: var(--color-aviso-texto);
+}
+
+.titulo-grupo {
+  margin: 8px 0 0;
+  font-size: 0.95rem;
+  color: var(--color-texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Formularios ---------- */
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campo > span:first-child,
+.campo legend {
+  font-weight: 600;
+  padding: 0;
+}
+
+fieldset.campo {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0; /* los fieldset tienen min-width automático y pueden desbordar */
+}
+
+input, select {
+  width: 100%;
+  min-height: var(--toque);
+  padding: 0 14px;
+  font: inherit;
+  font-size: 1.05rem;
+  color: var(--color-texto);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible {
+  outline: 3px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+.input-grande {
+  font-size: 2rem;
+  font-weight: 700;
+  min-height: 68px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.error-campo {
+  color: var(--color-error-texto);
+  font-size: 0.9rem;
+}
+
+[aria-invalid='true'] {
+  border-color: var(--color-error-texto);
+}
+
+/* Grupo de opciones como botones grandes (chips) en lugar de un <select>:
+   se ven todas las opciones y se eligen con un solo toque. */
+.chips {
+  display: flex;
+  flex-wrap: wrap; /* si no caben, bajan de línea: nunca scroll horizontal */
+  gap: 8px;
+}
+
+.chip {
+  min-height: var(--toque);
+  padding: 0 16px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-texto);
+  background: var(--color-superficie);
+  border: 2px solid var(--color-borde);
+  border-radius: 999px;
+  cursor: pointer;
+  flex: 1 1 auto; /* reparten el ancho de la fila */
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--color-primario);
+  border-color: var(--color-primario);
+  color: var(--color-primario-texto);
+}
+
+/* ---------- Botones ---------- */
+
+.boton {
+  width: 100%;
+  min-height: var(--toque);
+  padding: 0 20px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.05rem;
+  border-radius: var(--radio);
+  border: 2px solid var(--color-primario);
+  background: var(--color-primario);
+  color: var(--color-primario-texto);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.boton.secundario-btn {
+  background: transparent;
+  color: var(--color-primario);
+}
+
+.boton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.boton-cabecera {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: transparent;
+  border: 2px solid currentColor;
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+
+/* Barra de acción pegada abajo, justo encima de la navegación: el botón
+   "Guardar" queda siempre al alcance del pulgar aunque se abra el teclado. */
+.barra-accion {
+  position: sticky;
+  bottom: calc(var(--alto-nav) + env(safe-area-inset-bottom) + 8px);
+  z-index: 5;
+}
+
+/* ---------- Mensajes ---------- */
+
+.mensaje {
+  padding: 12px var(--espacio);
+  border-radius: var(--radio);
+}
+
+.mensaje.error {
+  background: var(--color-error);
+  color: var(--color-error-texto);
+}
+
+.mensaje.exito {
+  background: var(--color-barato);
+  border: 1px solid var(--color-barato-borde);
+}
+
+.mensaje.aviso {
+  background: var(--color-aviso);
+  color: var(--color-aviso-texto);
+}
+
+.vacio {
+  color: var(--color-texto-suave);
+  text-align: center;
+  padding: 24px 8px;
+}
+
+/* Pestañas del catálogo (segmented control) */
+.pestanas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: var(--color-borde);
+  padding: 4px;
+  border-radius: var(--radio);
+}
+
+.pestanas a {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--color-texto);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.pestanas a.active {
+  background: var(--color-superficie);
+}
+
+/* Texto solo para lectores de pantalla (accesibilidad, a11y). */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Pantallas grandes (tablet / escritorio) ----------
+   Mobile-first: esto solo AÑADE mejoras a partir de 700 px. */
+@media (min-width: 700px) {
+  .nav-inferior {
+    max-width: 640px;
+    margin: 0 auto;
+    border-left: 1px solid var(--color-borde);
+    border-right: 1px solid var(--color-borde);
+  }
+}

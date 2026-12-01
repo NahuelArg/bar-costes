@@ -1,0 +1,171 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+
+import { useComparador, useProductos } from '../api/hooks'
+import type { FilaComparador } from '../api/types'
+import { Cabecera, Cargando, MensajeError } from '../components/ui'
+import { DIAS_AVISO_PRECIO } from '../config'
+import { coincide, describirFormato, diasEntre, formatearEuros, textoAntiguedad } from '../lib/formato'
+
+/**
+ * Pantalla 1: Comparador.
+ *  - Sin producto en la URL (/comparar): buscador de productos.
+ *  - Con producto (/comparar/18): ofertas de cada proveedor, la más barata resaltada.
+ *
+ * El producto elegido vive en la URL (useParams) y no en un useState: así el botón
+ * "atrás" del móvil vuelve al buscador, que es lo que el usuario espera.
+ */
+export function ComparadorPage() {
+  const { idProducto } = useParams()
+  return idProducto ? <Ofertas idProducto={Number(idProducto)} /> : <BuscadorProductos />
+}
+
+function BuscadorProductos() {
+  const productos = useProductos()
+  const [busqueda, setBusqueda] = useState('')
+
+  // Estado derivado (derived state): la lista filtrada se calcula en cada render
+  // a partir de los datos y la búsqueda; no se guarda en otro useState.
+  const filtrados = (productos.data ?? [])
+    .filter((p) => coincide(p.nombre, busqueda))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+
+  return (
+    <>
+      <Cabecera titulo="Comparar precios" />
+      <main className="contenido">
+        <label className="campo">
+          <span className="solo-lector">Buscar producto</span>
+          <input
+            type="search"
+            placeholder="🔍 Buscar producto…"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            enterKeyHint="search" // el botón "intro" del teclado del móvil muestra "Buscar"
+          />
+        </label>
+
+        {productos.isPending && <Cargando />}
+        <MensajeError error={productos.error} />
+
+        {productos.isSuccess && filtrados.length === 0 && (
+          <p className="vacio">
+            {busqueda ? 'Ningún producto coincide.' : 'Aún no hay productos.'}{' '}
+            <Link to="/catalogo/productos">Crear producto</Link>
+          </p>
+        )}
+
+        <ul className="lista">
+          {filtrados.map((p) => (
+            <li key={p.id}>
+              <Link className="fila-boton" to={`/comparar/${p.id}`}>
+                <span className="principal">
+                  <strong>{p.nombre}</strong>
+                  <span className="secundario">IVA {p.ivaPorcentaje} %</span>
+                </span>
+                <span aria-hidden="true">›</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </main>
+    </>
+  )
+}
+
+function Ofertas({ idProducto }: { idProducto: number }) {
+  const navigate = useNavigate()
+  const comparador = useComparador(idProducto)
+  const datos = comparador.data
+
+  // Agrupamos por unidad base (KG, L, UNID): solo se comparan costes de la misma unidad.
+  // El backend ya envía las filas ordenadas por unidad y de más barata a más cara.
+  const grupos = new Map<string, FilaComparador[]>()
+  for (const fila of datos?.filas ?? []) {
+    grupos.set(fila.unidadBase, [...(grupos.get(fila.unidadBase) ?? []), fila])
+  }
+
+  return (
+    <>
+      <Cabecera
+        titulo={datos?.nombreProducto ?? 'Comparador'}
+        accion={
+          <button className="boton-cabecera" onClick={() => navigate('/comparar')}>
+            Cambiar
+          </button>
+        }
+      />
+      <main className="contenido">
+        {comparador.isPending && <Cargando />}
+        <MensajeError error={comparador.error} />
+
+        {datos && datos.filas.length === 0 && (
+          <div className="tarjeta vacio">
+            <p>Este producto aún no tiene precios vigentes.</p>
+            <Link className="boton" to="/precio">Añadir precio</Link>
+          </div>
+        )}
+
+        {[...grupos.entries()].map(([unidad, filas]) => (
+          <section key={unidad} aria-label={`Precios por ${unidad}`}>
+            {grupos.size > 1 && <h2 className="titulo-grupo">Por {unidad}</h2>}
+            <ul className="lista">
+              {filas.map((f) => (
+                <li key={`${f.idArticulo}-${f.idProveedor}`}>
+                  <TarjetaOferta fila={f} hoy={datos!.fechaReferencia} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+
+        {datos && datos.filas.length > 0 && (
+          <p className="secundario">
+            Precios vigentes a {datos.fechaReferencia}. IVA del producto: {datos.ivaPorcentaje} %.
+          </p>
+        )}
+      </main>
+    </>
+  )
+}
+
+function TarjetaOferta({ fila, hoy }: { fila: FilaComparador; hoy: string }) {
+  const dias = diasEntre(fila.fechaPrecio, hoy)
+  const antiguo = dias > DIAS_AVISO_PRECIO
+
+  // Enlace a "alta rápida" con artículo y proveedor ya elegidos por la URL:
+  // actualizar este precio = escribir el importe y pulsar Guardar.
+  const urlActualizar = `/precio?articulo=${fila.idArticulo}&proveedor=${fila.idProveedor}`
+
+  return (
+    <article className={`tarjeta oferta ${fila.masBarato ? 'barata' : ''}`}>
+      <div className="principal">
+        <span className="proveedor">{fila.nombreProveedor}</span>
+        <span className="secundario">
+          {describirFormato(fila)} · {formatearEuros(fila.importe)}
+        </span>
+        <span className="secundario">Precio de {textoAntiguedad(dias)}</span>
+        <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+          {fila.masBarato && <span className="etiqueta barata">★ Más barato</span>}
+          {antiguo && (
+            <span className="etiqueta aviso" title={`Más de ${DIAS_AVISO_PRECIO} días`}>
+              ⚠ Precio antiguo
+            </span>
+          )}
+        </span>
+      </div>
+      <div className="coste">
+        <strong>{formatearEuros(fila.costePorUnidadBase)}</strong>
+        <span className="secundario">/ {fila.unidadBase}</span>
+        <span className="secundario" style={{ display: 'block' }}>
+          {formatearEuros(fila.costePorUnidadBaseConIva)} con IVA
+        </span>
+      </div>
+      <div className="acciones">
+        <Link className="boton secundario-btn" to={urlActualizar}>
+          Actualizar precio
+        </Link>
+      </div>
+    </article>
+  )
+}
