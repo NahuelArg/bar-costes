@@ -135,6 +135,15 @@ export function useBorrarRacion(idProducto: number) {
   })
 }
 
+export function useEditarRacion(idProducto: number) {
+  const invalidar = useInvalidarProducto(idProducto)
+  return useMutation({
+    mutationFn: ({ id, datos }: { id: number; datos: RacionRequest }) =>
+      api.put<Racion>(`/api/productos/${idProducto}/raciones/${id}`, datos),
+    onSuccess: invalidar,
+  })
+}
+
 export function useCambiarMerma(idProducto: number) {
   const invalidar = useInvalidarProducto(idProducto)
   return useMutation({

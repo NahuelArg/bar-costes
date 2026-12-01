@@ -48,16 +48,39 @@ public class RacionService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public RacionResponse obtener(Integer idProducto, Integer idRacion) {
+        return RacionResponse.from(buscar(idProducto, idRacion));
+    }
+
+    @Transactional
+    public RacionResponse actualizar(Integer idProducto, Integer idRacion, RacionRequest request) {
+        Racion racion = buscar(idProducto, idRacion);
+        String nombre = request.nombre().trim();
+        // Renombrar "Caña" a "Zurito" cuando ya existe "Zurito" -> 409 (excluimos la propia).
+        if (repository.existsByProductoIdAndNombreIgnoreCaseAndIdNot(idProducto, nombre, idRacion)) {
+            throw new ConflictoException("El producto ya tiene otra ración llamada '" + nombre + "'");
+        }
+        racion.actualizar(nombre, request.cantidad(), request.unidadMedida());
+        return RacionResponse.from(racion);
+    }
+
     @Transactional
     public void borrar(Integer idProducto, Integer idRacion) {
-        // Se comprueba que la ración pertenece a ESE producto: si no, cualquiera podría
-        // borrar raciones de otro producto cambiando el id de la URL (IDOR, insecure
-        // direct object reference). Respondemos 404 en ambos casos.
-        Racion racion = repository.findById(idRacion)
+        repository.delete(buscar(idProducto, idRacion));
+    }
+
+    /**
+     * Busca la ración comprobando que pertenece a ESE producto: si no, cualquiera podría
+     * leer, editar o borrar raciones de otro producto cambiando el id de la URL (IDOR,
+     * insecure direct object reference). Respondemos 404 en ambos casos.
+     * Lo usan obtener, actualizar y borrar: la comprobación vive en un solo sitio.
+     */
+    private Racion buscar(Integer idProducto, Integer idRacion) {
+        return repository.findById(idRacion)
                 .filter(r -> r.getProducto().getId().equals(idProducto))
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "No existe la ración " + idRacion + " en el producto " + idProducto));
-        repository.delete(racion);
     }
 
     private Producto comprobarProducto(Integer idProducto) {

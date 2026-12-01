@@ -59,6 +59,13 @@ public class Racion {
         return cantidad.multiply(unidadMedida.factorABase());
     }
 
+    /** Cambia nombre y cantidad; el producto al que pertenece no cambia. */
+    public void actualizar(String nombre, BigDecimal cantidad, UnidadMedida unidadMedida) {
+        this.nombre = nombre;
+        this.cantidad = cantidad;
+        this.unidadMedida = unidadMedida;
+    }
+
     public Integer getId() { return id; }
     public Producto getProducto() { return producto; }
     public String getNombre() { return nombre; }

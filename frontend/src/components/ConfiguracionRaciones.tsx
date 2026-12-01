@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 
-import { useBorrarRacion, useCambiarMerma, useCrearRacion, useRaciones } from '../api/hooks'
-import type { UnidadMedida } from '../api/types'
+import { useBorrarRacion, useCambiarMerma, useCrearRacion, useEditarRacion, useRaciones } from '../api/hooks'
+import type { Racion, UnidadMedida } from '../api/types'
 import { formatearNumero, parsearDecimal } from '../lib/formato'
+import { BotonBorrar, FilaEditable } from './Editable'
 import { Campo, Chips, MensajeError, errorDe } from './ui'
 
 const UNIDADES: { valor: UnidadMedida; texto: string }[] = [
@@ -27,6 +28,7 @@ export function ConfiguracionRaciones({ idProducto, merma }: { idProducto: numbe
       <div className="contenido" style={{ padding: '16px 0 0' }}>
         <FormularioMerma idProducto={idProducto} merma={merma} />
         <ListaRaciones idProducto={idProducto} />
+        <h3 className="titulo-grupo" style={{ margin: 0 }}>Nueva ración</h3>
         <FormularioRacion idProducto={idProducto} />
       </div>
     </details>
@@ -76,64 +78,71 @@ function ListaRaciones({ idProducto }: { idProducto: number }) {
     <>
       <ul className="lista" aria-label="Raciones del producto">
         {raciones.data?.map((r) => (
-          <li key={r.id} className="fila-racion">
-            <span>
-              <strong>{r.nombre}</strong> · {formatearNumero(r.cantidad)} {r.unidadMedida}
-            </span>
-            <button
-              type="button"
-              className="boton-icono"
-              aria-label={`Borrar ración ${r.nombre}`}
-              // confirm() nativo: sencillo y suficiente para evitar borrados por un toque accidental.
-              onClick={() => window.confirm(`¿Borrar la ración «${r.nombre}»?`) && borrar.mutate(r.id)}
-            >
-              ✕
-            </button>
+          <li key={r.id}>
+            {/* ✎ abre el editor con la ración rellena: corregir o borrar */}
+            <FilaEditable etiqueta={`ración ${r.nombre}`} editor={(cerrar) => (
+              <div className="contenido" style={{ padding: 0 }}>
+                <FormularioRacion idProducto={idProducto} inicial={r} onHecho={cerrar} />
+                <BotonBorrar id={r.id} nombre={r.nombre} mutacion={borrar} onBorrado={cerrar} />
+              </div>
+            )}>
+              <div className="fila-racion">
+                <span>
+                  <strong>{r.nombre}</strong> · {formatearNumero(r.cantidad)} {r.unidadMedida}
+                </span>
+              </div>
+            </FilaEditable>
           </li>
         ))}
       </ul>
-      <MensajeError error={raciones.error ?? borrar.error} />
+      <MensajeError error={raciones.error} />
     </>
   )
 }
 
-function FormularioRacion({ idProducto }: { idProducto: number }) {
+/** Crea una ración (sin "inicial") o edita una existente (con "inicial"). */
+function FormularioRacion({ idProducto, inicial, onHecho }: { idProducto: number; inicial?: Racion; onHecho?: () => void }) {
   const crear = useCrearRacion(idProducto)
-  const [nombre, setNombre] = useState('')
-  const [cantidad, setCantidad] = useState('')
-  const [unidad, setUnidad] = useState<UnidadMedida>('ML')
+  const editar = useEditarRacion(idProducto)
+  const mutacion = inicial ? editar : crear
+  const [nombre, setNombre] = useState(inicial?.nombre ?? '')
+  // String(0.5).replace('.', ',') -> "0,5": se edita con coma decimal, como se escribe en España.
+  const [cantidad, setCantidad] = useState(inicial ? String(inicial.cantidad).replace('.', ',') : '')
+  const [unidad, setUnidad] = useState<UnidadMedida>(inicial?.unidadMedida ?? 'ML')
   const cantidadNum = parsearDecimal(cantidad, 3)
 
   function anadir(e: FormEvent) {
     e.preventDefault()
-    crear.mutate(
-      { nombre, cantidad: cantidadNum as number, unidadMedida: unidad },
-      {
+    const datos = { nombre, cantidad: cantidadNum as number, unidadMedida: unidad }
+    if (inicial) {
+      editar.mutate({ id: inicial.id, datos }, { onSuccess: onHecho })
+    } else {
+      crear.mutate(datos, {
         onSuccess: () => {
           // Formulario limpio para añadir la siguiente (p. ej. caña y luego zurito).
           setNombre('')
           setCantidad('')
         },
-      },
-    )
+      })
+    }
   }
 
   return (
     <form onSubmit={anadir} className="contenido" style={{ padding: 0 }} noValidate>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,3fr) minmax(0,2fr)', gap: 12 }}>
         <Campo etiqueta="Ración" placeholder="Caña" value={nombre} maxLength={30}
-          onChange={(e) => setNombre(e.target.value)} error={errorDe(crear.error, 'nombre')} />
+          onChange={(e) => setNombre(e.target.value)} error={errorDe(mutacion.error, 'nombre')} />
         <Campo etiqueta="Cantidad" placeholder="500" inputMode="decimal" value={cantidad}
           onChange={(e) => setCantidad(e.target.value)}
-          error={cantidad && cantidadNum === null ? 'No válida' : errorDe(crear.error, 'cantidad')} />
+          error={cantidad && cantidadNum === null ? 'No válida' : errorDe(mutacion.error, 'cantidad')} />
       </div>
       <Chips etiqueta="Unidad" opciones={UNIDADES} valor={unidad} onCambio={setUnidad} />
       {/* El 409 (nombre repetido) no es de un campo: se muestra como mensaje general. */}
-      {crear.error && !errorDe(crear.error, 'nombre') && !errorDe(crear.error, 'cantidad') && (
-        <MensajeError error={crear.error} />
+      {mutacion.error && !errorDe(mutacion.error, 'nombre') && !errorDe(mutacion.error, 'cantidad') && (
+        <MensajeError error={mutacion.error} />
       )}
-      <button className="boton" type="submit" disabled={crear.isPending}>
-        ＋ Añadir ración
+      <button className="boton" type="submit" disabled={mutacion.isPending}>
+        {inicial ? 'Guardar cambios' : '＋ Añadir ración'}
       </button>
     </form>
   )

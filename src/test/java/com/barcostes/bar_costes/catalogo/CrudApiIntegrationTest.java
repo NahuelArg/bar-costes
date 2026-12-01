@@ -153,6 +153,35 @@ class CrudApiIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void racionesGetPutYProtegidasEntreProductos() throws Exception {
+        int jamon = crear("/api/productos", "{\"nombre\": \"Jamón\", \"idTipoIva\": 2}");
+        int otro = crear("/api/productos", "{\"nombre\": \"Otro\", \"idTipoIva\": 2}");
+        String url = "/api/productos/" + jamon + "/raciones";
+        int loncha = crear(url, "{\"nombre\": \"loncha\", \"cantidad\": 1, \"unidadMedida\": \"UNID\"}");
+        crear(url, "{\"nombre\": \"Tapa\", \"cantidad\": 50, \"unidadMedida\": \"G\"}");
+
+        mvc.perform(get(url + "/" + loncha)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.unidadMedida").value("UNID"));
+        // Corregir "loncha 1 UNID" -> "Loncha 10 G"
+        json(put(url + "/" + loncha), "{\"nombre\": \"Loncha\", \"cantidad\": 10, \"unidadMedida\": \"G\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value("Loncha"))
+                .andExpect(jsonPath("$.cantidad").value(10))
+                .andExpect(jsonPath("$.unidadMedida").value("G"));
+        // Renombrar a un nombre que ya usa otra ración -> 409
+        json(put(url + "/" + loncha), "{\"nombre\": \"tapa\", \"cantidad\": 10, \"unidadMedida\": \"G\"}")
+                .andExpect(status().isConflict());
+        // Datos no válidos -> 400
+        json(put(url + "/" + loncha), "{\"nombre\": \"Loncha\", \"cantidad\": 0, \"unidadMedida\": \"G\"}")
+                .andExpect(status().isBadRequest());
+        // Acceder a la ración desde OTRO producto -> 404 (IDOR)
+        mvc.perform(get("/api/productos/" + otro + "/raciones/" + loncha)).andExpect(status().isNotFound());
+        json(put("/api/productos/" + otro + "/raciones/" + loncha),
+                "{\"nombre\": \"X\", \"cantidad\": 1, \"unidadMedida\": \"G\"}")
+                .andExpect(status().isNotFound());
+    }
+
     // ---------- utilidades ----------
 
     private ResultActions json(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder req,
