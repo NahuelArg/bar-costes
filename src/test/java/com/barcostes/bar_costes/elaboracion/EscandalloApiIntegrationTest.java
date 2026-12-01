@@ -43,6 +43,14 @@ class EscandalloApiIntegrationTest {
     @Autowired
     private MockMvc mvc;
 
+    /**
+     * Los nombres de elaboración son ÚNICOS en la BD y estos tests usan la base de datos
+     * de desarrollo: si alguien ya creó "Pintxo de jamón" desde la app, el test fallaría
+     * con 409. Un sufijo aleatorio hace el test independiente de los datos existentes.
+     * (La solución de fondo es una BD aislada para tests, p. ej. con Testcontainers.)
+     */
+    private final String sufijo = " " + java.util.UUID.randomUUID().toString().substring(0, 8);
+
     @Test
     void pintxoDeJamonConPrecioSugeridoYMargen() throws Exception {
         // ---------- Catálogo ----------
@@ -61,7 +69,8 @@ class EscandalloApiIntegrationTest {
 
         // ---------- Receta ----------
         int pintxo = crear("/api/elaboraciones", """
-                {"nombre": "Pintxo de jamón", "idTipoIvaVenta": 2, "precioVenta": 2.50, "foodCostObjetivo": 30}""");
+                {"nombre": "Pintxo de jamón%s", "idTipoIvaVenta": 2, "precioVenta": 2.50, "foodCostObjetivo": 30}"""
+                .formatted(sufijo));
         String ingredientes = "/api/elaboraciones/" + pintxo + "/ingredientes";
         crear(ingredientes, "{\"idProducto\": " + jamon + ", \"cantidad\": 25, \"unidadMedida\": \"G\"}");
         crear(ingredientes, "{\"idProducto\": " + pan + ", \"cantidad\": 30, \"unidadMedida\": \"G\"}");
@@ -86,7 +95,7 @@ class EscandalloApiIntegrationTest {
     @Test
     void ingredienteSinPrecioMarcaElEscandalloComoIncompleto() throws Exception {
         int aceite = crear("/api/productos", "{\"nombre\": \"Aceite\", \"idTipoIva\": 1}");
-        int tosta = crear("/api/elaboraciones", "{\"nombre\": \"Tosta\", \"idTipoIvaVenta\": 2}");
+        int tosta = crear("/api/elaboraciones", "{\"nombre\": \"Tosta" + sufijo + "\", \"idTipoIvaVenta\": 2}");
         crear("/api/elaboraciones/" + tosta + "/ingredientes",
                 "{\"idProducto\": " + aceite + ", \"cantidad\": 5, \"unidadMedida\": \"ML\"}");
 
@@ -103,7 +112,8 @@ class EscandalloApiIntegrationTest {
     @Test
     void erroresDeLaApi() throws Exception {
         int producto = crear("/api/productos", "{\"nombre\": \"Queso\", \"idTipoIva\": 1}");
-        int racion = crear("/api/elaboraciones", "{\"nombre\": \"Pintxo de queso\", \"idTipoIvaVenta\": 2}");
+        String nombre = "Pintxo de queso" + sufijo;
+        int racion = crear("/api/elaboraciones", "{\"nombre\": \"" + nombre + "\", \"idTipoIvaVenta\": 2}");
         String url = "/api/elaboraciones/" + racion + "/ingredientes";
         String linea = "{\"idProducto\": " + producto + ", \"cantidad\": 20, \"unidadMedida\": \"G\"}";
         int idLinea = crear(url, linea);
@@ -111,11 +121,11 @@ class EscandalloApiIntegrationTest {
         // Mismo producto dos veces -> 409
         postJson(url, linea).andExpect(status().isConflict());
         // Nombre de elaboración repetido (sin distinguir mayúsculas) -> 409
-        postJson("/api/elaboraciones", "{\"nombre\": \"PINTXO DE QUESO\", \"idTipoIvaVenta\": 2}")
+        postJson("/api/elaboraciones", "{\"nombre\": \"" + nombre.toUpperCase() + "\", \"idTipoIvaVenta\": 2}")
                 .andExpect(status().isConflict());
         // Food cost objetivo 0 -> 400 (dividiría por cero)
         mvc.perform(put("/api/elaboraciones/" + racion).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\": \"Pintxo de queso\", \"idTipoIvaVenta\": 2, \"foodCostObjetivo\": 0}"))
+                        .content("{\"nombre\": \"" + nombre + "\", \"idTipoIvaVenta\": 2, \"foodCostObjetivo\": 0}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errores[0].campo").value("foodCostObjetivo"));
         // Producto inexistente en el cuerpo -> 400
