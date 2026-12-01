@@ -185,6 +185,7 @@ public class LecturaService {
                 articulo != null ? articulo.getId() : null,
                 idProducto,
                 vacioANull(l.nombreProductoSugerido()),
+                categoria(l.categoria()),
                 vacioANull(l.envase()),
                 Math.max(1, l.unidadesPorFormato()),
                 l.contenidoPorUnidad() > 0 ? BigDecimal.valueOf(l.contenidoPorUnidad()) : null,
@@ -284,7 +285,7 @@ public class LecturaService {
             TipoIva iva = tipoIvaRepository.findById(f.idTipoIva())
                     .orElseThrow(() -> new ReferenciaInvalidaException(ruta + ".idTipoIva", "Tipo de IVA no válido"));
             c.productosCreados++;
-            return productoRepository.save(new Producto(nombre, iva));
+            return productoRepository.save(new Producto(nombre, iva, f.categoria()));
         });
     }
 
@@ -303,6 +304,15 @@ public class LecturaService {
 
     private static BigDecimal noNegativo(double valor) {
         return BigDecimal.valueOf(Math.max(0, valor));
+    }
+
+    private static com.barcostes.bar_costes.catalogo.CategoriaProducto categoria(String texto) {
+        try {
+            return texto == null || texto.isBlank() ? com.barcostes.bar_costes.catalogo.CategoriaProducto.OTROS
+                    : com.barcostes.bar_costes.catalogo.CategoriaProducto.valueOf(texto);
+        } catch (IllegalArgumentException e) {
+            return com.barcostes.bar_costes.catalogo.CategoriaProducto.OTROS;
+        }
     }
 
     private static UnidadMedida unidad(String texto) {

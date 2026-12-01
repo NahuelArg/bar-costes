@@ -2,10 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
 import { useBorrarProducto, useCrearProducto, useEditarProducto, useProductos, useTiposIva } from '../api/hooks'
-import type { Producto } from '../api/types'
+import type { CategoriaProducto, Producto } from '../api/types'
+import { GruposPlegables } from '../components/Agrupado'
 import { BotonBorrar, FilaEditable } from '../components/Editable'
 import { Campo, Cargando, Chips, MensajeError, errorDe } from '../components/ui'
 import { coincide } from '../lib/formato'
+import { CATEGORIAS } from '../lib/textos'
 import { SeccionCatalogo } from './SeccionCatalogo'
 
 export function ProductosPage() {
@@ -22,9 +24,13 @@ export function ProductosPage() {
       {productos.isPending && <Cargando />}
       <MensajeError error={productos.error} />
       {productos.isSuccess && lista.length === 0 && <p className="vacio">No hay productos.</p>}
-      <ul className="lista">
-        {lista.map((p) => (
-          <li key={p.id}>
+      {/* Agrupados por categoría: secciones plegables en lugar de una lista larga. */}
+      <GruposPlegables
+        items={lista}
+        categoriaDe={(p) => p.categoria}
+        claveDe={(p) => p.id}
+        abiertos={busqueda ? true : undefined}
+        renderItem={(p) => (
             <FilaEditable etiqueta={p.nombre} editor={(cerrar) => <FormularioProducto inicial={p} onHecho={cerrar} />}>
               {/* Tocar el producto lleva a su comparador; el ✎ de la derecha lo edita. */}
               <Link className="fila-boton" to={`/comparar/${p.id}`}>
@@ -37,9 +43,8 @@ export function ProductosPage() {
                 <span aria-hidden="true">⚖️</span>
               </Link>
             </FilaEditable>
-          </li>
-        ))}
-      </ul>
+        )}
+      />
     </SeccionCatalogo>
   )
 }
@@ -57,12 +62,13 @@ function FormularioProducto({ inicial, onHecho }: { inicial?: Producto; onHecho:
 
   const [nombre, setNombre] = useState(inicial?.nombre ?? '')
   const [idTipoIva, setIdTipoIva] = useState<number>()
+  const [categoria, setCategoria] = useState<CategoriaProducto>(inicial?.categoria ?? 'OTROS')
   // El producto trae el porcentaje, no el id del tipo de IVA: lo buscamos en la lista.
   const ivaElegido = idTipoIva ?? tiposIva.data?.find((t) => t.porcentaje === inicial?.ivaPorcentaje)?.id
 
   function enviar(e: FormEvent) {
     e.preventDefault()
-    const datos = { nombre, idTipoIva: ivaElegido as number }
+    const datos = { nombre, idTipoIva: ivaElegido as number, categoria }
     if (inicial) editar.mutate({ id: inicial.id, datos }, { onSuccess: onHecho })
     else crear.mutate(datos, { onSuccess: onHecho })
   }
@@ -72,6 +78,12 @@ function FormularioProducto({ inicial, onHecho }: { inicial?: Producto; onHecho:
       <form onSubmit={enviar} className="contenido" style={{ padding: 0 }} noValidate>
         <Campo etiqueta="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)}
           maxLength={100} autoFocus={!inicial} error={errorDe(mutacion.error, 'nombre')} />
+        <label className="campo">
+          <span>Categoría</span>
+          <select value={categoria} onChange={(e) => setCategoria(e.target.value as CategoriaProducto)}>
+            {CATEGORIAS.map((c) => <option key={c.valor} value={c.valor}>{c.icono} {c.texto}</option>)}
+          </select>
+        </label>
         {tiposIva.data && (
           <Chips etiqueta="IVA de compra" valor={ivaElegido} onCambio={setIdTipoIva}
             opciones={tiposIva.data.map((t) => ({ valor: t.id, texto: `${t.porcentaje} %` }))}

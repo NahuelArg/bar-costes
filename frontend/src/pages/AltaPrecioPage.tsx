@@ -1,4 +1,5 @@
 import { Ayuda } from '../components/Ayuda'
+import { GruposPlegables } from '../components/Agrupado'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
@@ -155,18 +156,20 @@ export function AltaPrecioPage() {
               />
               {articulos.isPending && <Cargando />}
               <MensajeError error={articulos.error} />
-              <ul className="lista">
-                {articulosFiltrados.map((a) => (
-                  <li key={a.id}>
-                    <button type="button" className="fila-boton" onClick={() => setIdArticulo(a.id)}>
-                      <span className="principal">
-                        <strong>{a.nombreProducto}</strong>
-                        <span className="secundario">{describirFormato(a)}</span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <GruposPlegables
+                items={articulosFiltrados}
+                categoriaDe={(a) => a.categoria}
+                claveDe={(a) => a.id}
+                abiertos={busqueda || idProductoFiltro !== undefined ? true : undefined}
+                renderItem={(a) => (
+                  <button type="button" className="fila-boton" onClick={() => setIdArticulo(a.id)}>
+                    <span className="principal">
+                      <strong>{a.nombreProducto}</strong>
+                      <span className="secundario">{describirFormato(a)}</span>
+                    </span>
+                  </button>
+                )}
+              />
               {idProductoFiltro !== undefined && (
                 <button type="button" className="boton secundario-btn" onClick={() => setIdProductoFiltro(undefined)}>
                   Ver todos los productos

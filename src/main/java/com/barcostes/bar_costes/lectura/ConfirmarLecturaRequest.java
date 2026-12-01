@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.barcostes.bar_costes.catalogo.CategoriaProducto;
 import com.barcostes.bar_costes.catalogo.TipoProveedor;
 import com.barcostes.bar_costes.catalogo.UnidadMedida;
 
@@ -50,6 +51,7 @@ public record ConfirmarLecturaRequest(
             Integer idProducto,
             @Size(max = 100, message = "no puede superar los 100 caracteres") String nombreProductoNuevo,
             Integer idTipoIva,
+            CategoriaProducto categoria,   // para el producto nuevo; si no llega, OTROS
             @NotBlank(message = "es obligatorio") @Size(max = 30, message = "máximo 30 caracteres") String envase,
             @NotNull(message = "es obligatorio") @Positive(message = "debe ser mayor que 0") Integer unidadesPorFormato,
             @NotNull(message = "es obligatorio") @Positive(message = "debe ser mayor que 0")

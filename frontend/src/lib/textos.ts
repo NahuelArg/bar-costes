@@ -5,7 +5,7 @@
 // MUESTRAN a las personas. Separar "dato" de "presentación" es lo que permite cambiar
 // textos sin tocar la lógica (y, en el futuro, traducir la app a otro idioma: i18n).
 
-import type { UnidadMedida } from '../api/types'
+import type { CategoriaProducto, UnidadMedida } from '../api/types'
 
 /** Opciones para los botones de elegir unidad: palabras completas, sin siglas. */
 export const OPCIONES_UNIDAD: { valor: UnidadMedida; texto: string }[] = [
@@ -61,4 +61,43 @@ export function formatearFecha(iso: string): string {
   return new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
     .format(new Date(Date.UTC(a, m - 1, d)))
     .replace('.', '') // algunos navegadores ponen "nov." con punto
+}
+
+// ---------------------------------------------------------------------------
+// Categorías de producto
+// ---------------------------------------------------------------------------
+
+/**
+ * Categorías en el ORDEN en que se muestran (de lo más usado en un bar a lo menos).
+ * El icono ayuda a encontrar la sección de un vistazo, sin leer.
+ */
+export const CATEGORIAS: { valor: CategoriaProducto; texto: string; icono: string }[] = [
+  { valor: 'CERVEZAS', texto: 'Cervezas', icono: '🍺' },
+  { valor: 'VINOS', texto: 'Vinos', icono: '🍷' },
+  { valor: 'LICORES', texto: 'Licores y destilados', icono: '🥃' },
+  { valor: 'REFRESCOS', texto: 'Refrescos y aguas', icono: '🥤' },
+  { valor: 'CAFES', texto: 'Café e infusiones', icono: '☕' },
+  { valor: 'LACTEOS', texto: 'Lácteos y quesos', icono: '🧀' },
+  { valor: 'CARNES', texto: 'Carnes y embutidos', icono: '🥩' },
+  { valor: 'PESCADOS', texto: 'Pescados y mariscos', icono: '🐟' },
+  { valor: 'FRUTAS_VERDURAS', texto: 'Frutas y verduras', icono: '🥬' },
+  { valor: 'PANADERIA', texto: 'Pan y bollería', icono: '🥖' },
+  { valor: 'DESPENSA', texto: 'Despensa (conservas, salsas, aceites)', icono: '🥫' },
+  { valor: 'PREPARADOS', texto: 'Pintxos y preparados', icono: '🍢' },
+  { valor: 'DESECHABLES', texto: 'Desechables y limpieza', icono: '🧻' },
+  { valor: 'OTROS', texto: 'Sin categoría', icono: '📦' },
+]
+
+export function categoria(valor: CategoriaProducto) {
+  return CATEGORIAS.find((c) => c.valor === valor) ?? CATEGORIAS[CATEGORIAS.length - 1]
+}
+
+/**
+ * Agrupa una lista por categoría, en el orden de CATEGORIAS, sin grupos vacíos.
+ * Función genérica: sirve para productos, formatos o lo que tenga categoría.
+ */
+export function agruparPorCategoria<T>(items: T[], categoriaDe: (item: T) => CategoriaProducto) {
+  return CATEGORIAS
+    .map((c) => ({ ...c, items: items.filter((i) => categoriaDe(i) === c.valor) }))
+    .filter((g) => g.items.length > 0)
 }

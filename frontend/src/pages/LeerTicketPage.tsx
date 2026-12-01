@@ -1,17 +1,18 @@
 import { useState } from 'react'
+import { Bloque, OpcionesAgrupadas } from '../components/Agrupado'
 import { Link } from 'react-router'
 
 import {
   useArticulos, useConfirmarLectura, useLeerDocumento, useProductos, useProveedores, useTiposIva,
 } from '../api/hooks'
 import type {
-  ConfirmarLecturaRequest, ConfirmarLecturaResponse, Lectura, LineaLeida, TipoProveedor, UnidadMedida,
+  CategoriaProducto, ConfirmarLecturaRequest, ConfirmarLecturaResponse, Lectura, LineaLeida, TipoProveedor, UnidadMedida,
 } from '../api/types'
 import { Ayuda } from '../components/Ayuda'
 import { Cabecera, Campo, Chips, MensajeError } from '../components/ui'
 import { describirFormato, hoyISO, parsearDecimal, parsearImporte } from '../lib/formato'
 import { prepararArchivo } from '../lib/imagen'
-import { OPCIONES_UNIDAD } from '../lib/textos'
+import { CATEGORIAS, OPCIONES_UNIDAD } from '../lib/textos'
 
 /**
  * Leer un ticket o factura con IA, en 3 pasos:
@@ -103,6 +104,7 @@ interface LineaEditable {
   idProducto: number | undefined // producto existente; undefined = producto nuevo
   nombreProductoNuevo: string
   idTipoIva: number | undefined
+  categoria: CategoriaProducto
   envase: string
   unidades: string
   contenido: string
@@ -120,6 +122,7 @@ function desdeLeida(l: LineaLeida): LineaEditable {
     idProducto: l.idProducto ?? undefined,
     nombreProductoNuevo: l.nombreProducto ?? l.descripcion,
     idTipoIva: l.idTipoIva ?? undefined,
+    categoria: l.categoria ?? 'OTROS',
     envase: l.envase ?? '',
     unidades: String(l.unidadesPorFormato),
     contenido: aTexto(l.contenidoPorUnidad),
@@ -194,6 +197,7 @@ function Revision({
           idProducto: l.idProducto ?? null,
           nombreProductoNuevo: l.idProducto === undefined ? l.nombreProductoNuevo.trim() : null,
           idTipoIva: l.idProducto === undefined ? l.idTipoIva ?? null : null,
+          categoria: l.idProducto === undefined ? l.categoria : null,
           envase: l.envase.trim(),
           unidadesPorFormato: Number(l.unidades),
           contenidoPorUnidad: parsearDecimal(l.contenido, 3)!,
@@ -212,7 +216,7 @@ function Revision({
         Revisa que todo esté bien y pulsa Guardar.
       </p>
 
-      {/* PROVEEDOR Y FECHA */}
+      <Bloque numero={1} titulo="¿De quién y de cuándo?">
       <section className="tarjeta contenido" style={{ padding: 16 }}>
         <label className="campo">
           <span>Proveedor</span>
@@ -237,8 +241,10 @@ function Revision({
         <Campo etiqueta="Fecha del ticket" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
       </section>
 
-      {/* LÍNEAS */}
-      <h2 className="titulo-grupo">Productos leídos</h2>
+      </Bloque>
+
+      <Bloque numero={2} titulo="Productos leídos"
+        ayuda="Quita la marca a lo que no quieras guardar. Toca «Cambiar» para corregir una línea.">
       <ul className="lista lista-lectura">
         {lineas.map((l, i) => (
           <li key={i}>
@@ -246,6 +252,7 @@ function Revision({
           </li>
         ))}
       </ul>
+      </Bloque>
 
       <MensajeError error={confirmar.error} />
       <div className="barra-accion">
@@ -309,12 +316,10 @@ function LineaRevision({
               onChange={(e) => onCambio({ idArticulo: e.target.value === 'nuevo' ? undefined : Number(e.target.value) })}
             >
               <option value="nuevo">➕ Es nuevo: crear formato</option>
-              {articulos.data
-                ?.slice()
-                .sort((a, b) => a.nombreProducto.localeCompare(b.nombreProducto, 'es'))
-                .map((a) => (
-                  <option key={a.id} value={a.id}>{a.nombreProducto} · {describirFormato(a)}</option>
-                ))}
+              <OpcionesAgrupadas
+                items={articulos.data?.slice().sort((a, b) => a.nombreProducto.localeCompare(b.nombreProducto, 'es')) ?? []}
+                categoriaDe={(a) => a.categoria} valorDe={(a) => a.id}
+                textoDe={(a) => `${a.nombreProducto} · ${describirFormato(a)}`} />
             </select>
           </label>
 
@@ -327,15 +332,20 @@ function LineaRevision({
                   onChange={(e) => onCambio({ idProducto: e.target.value === 'nuevo' ? undefined : Number(e.target.value) })}
                 >
                   <option value="nuevo">➕ Producto nuevo</option>
-                  {productos.data?.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((p) => (
-                    <option key={p.id} value={p.id}>{p.nombre}</option>
-                  ))}
+                  <OpcionesAgrupadas items={productos.data?.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')) ?? []}
+                    categoriaDe={(p) => p.categoria} valorDe={(p) => p.id} textoDe={(p) => p.nombre} />
                 </select>
               </label>
               {l.idProducto === undefined && (
                 <>
                   <Campo etiqueta="Nombre del producto" value={l.nombreProductoNuevo} maxLength={100}
                     onChange={(e) => onCambio({ nombreProductoNuevo: e.target.value })} />
+                  <label className="campo">
+                    <span>Categoría</span>
+                    <select value={l.categoria} onChange={(e) => onCambio({ categoria: e.target.value as CategoriaProducto })}>
+                      {CATEGORIAS.map((c) => <option key={c.valor} value={c.valor}>{c.icono} {c.texto}</option>)}
+                    </select>
+                  </label>
                   {tiposIva.data && (
                     <Chips etiqueta="IVA del producto" valor={l.idTipoIva} onCambio={(v) => onCambio({ idTipoIva: v })}
                       opciones={tiposIva.data.map((t) => ({ valor: t.id, texto: `${t.porcentaje} %` }))} />

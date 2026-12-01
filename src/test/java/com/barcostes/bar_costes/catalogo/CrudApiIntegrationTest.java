@@ -44,8 +44,11 @@ class CrudApiIntegrationTest {
 
         mvc.perform(get("/api/productos/" + id)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.nombre").value("Vino"));
-        json(put("/api/productos/" + id), "{\"nombre\": \"Vino tinto\", \"idTipoIva\": 2}")
+        // Sin categoría -> OTROS (compatibilidad con clientes antiguos)
+        mvc.perform(get("/api/productos/" + id)).andExpect(jsonPath("$.categoria").value("OTROS"));
+        json(put("/api/productos/" + id), "{\"nombre\": \"Vino tinto\", \"idTipoIva\": 2, \"categoria\": \"VINOS\"}")
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categoria").value("VINOS"))
                 .andExpect(jsonPath("$.nombre").value("Vino tinto"))
                 .andExpect(jsonPath("$.ivaPorcentaje").value(10));
         // Sus raciones se borran con él -> 204 y desaparece

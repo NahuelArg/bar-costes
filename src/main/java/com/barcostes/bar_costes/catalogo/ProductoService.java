@@ -54,7 +54,7 @@ public class ProductoService {
                         "No existe el tipo de IVA con id " + request.idTipoIva()));
 
         // trim() quita espacios al principio y al final ("  Cerveza " -> "Cerveza").
-        Producto producto = repository.save(new Producto(request.nombre().trim(), tipoIva));
+        Producto producto = repository.save(new Producto(request.nombre().trim(), tipoIva, request.categoria()));
         return ProductoResponse.from(producto);
     }
 
@@ -82,7 +82,7 @@ public class ProductoService {
         TipoIva tipoIva = tipoIvaRepository.findById(request.idTipoIva())
                 .orElseThrow(() -> new ReferenciaInvalidaException("idTipoIva",
                         "No existe el tipo de IVA con id " + request.idTipoIva()));
-        producto.actualizar(request.nombre().trim(), tipoIva); // dirty checking: UPDATE al terminar
+        producto.actualizar(request.nombre().trim(), tipoIva, request.categoria()); // dirty checking: UPDATE al terminar
         return ProductoResponse.from(producto);
     }
 

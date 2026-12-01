@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Bloque, OpcionesAgrupadas } from '../components/Agrupado'
 import { Link, useNavigate, useParams } from 'react-router'
 
 import {
@@ -35,11 +36,18 @@ export function RecetaPage() {
         <MensajeError error={escandallo.error} />
         {datos && (
           <>
+            {/* Arriba, el dato que se viene a buscar; debajo, los pasos numerados. */}
             <ResumenCoste datos={datos} />
-            <Ingredientes id={id} lineas={datos.ingredientes} />
-            {elaboracion && <PrecioVenta key={elaboracion.id} elaboracion={elaboracion} datos={datos} />}
+            <Bloque numero={1} titulo="¿Qué lleva?" ayuda="Los ingredientes de UNA unidad, con su cantidad.">
+              <Ingredientes id={id} lineas={datos.ingredientes} />
+            </Bloque>
+            <Bloque numero={2} titulo="¿A cuánto venderlo?" ayuda="Pon tu precio de carta y el % de coste que buscas.">
+              {elaboracion && <PrecioVenta key={elaboracion.id} elaboracion={elaboracion} datos={datos} />}
+            </Bloque>
+            <Bloque titulo="Otras opciones">
             {/* Al borrar, volvemos al listado: esta receta ya no existe. */}
-            <BotonBorrar id={id} nombre={datos.nombre} mutacion={borrar} onBorrado={() => navigate('/recetas')} />
+              <BotonBorrar id={id} nombre={datos.nombre} mutacion={borrar} onBorrado={() => navigate('/recetas')} />
+            </Bloque>
           </>
         )}
       </main>
@@ -65,8 +73,7 @@ function ResumenCoste({ datos }: { datos: Escandallo }) {
 function Ingredientes({ id, lineas }: { id: number; lineas: LineaEscandallo[] }) {
   const borrar = useBorrarIngrediente(id)
   return (
-    <section aria-labelledby="titulo-ingredientes">
-      <h2 id="titulo-ingredientes" className="titulo-grupo">Ingredientes</h2>
+    <section aria-label="Ingredientes">
       {lineas.length === 0 && <p className="vacio">Añade el primer ingrediente abajo.</p>}
       <ul className="lista">
         {lineas.map((l) => (
@@ -132,9 +139,8 @@ function FormularioIngrediente({ id }: { id: number }) {
         <select value={idProducto} onChange={(e) => setIdProducto(e.target.value)}
           aria-invalid={errorDe(anadir.error, 'idProducto') ? true : undefined}>
           <option value="">Elige un producto…</option>
-          {productos.data?.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((p) => (
-            <option key={p.id} value={p.id}>{p.nombre}</option>
-          ))}
+          <OpcionesAgrupadas items={productos.data?.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')) ?? []}
+            categoriaDe={(p) => p.categoria} valorDe={(p) => p.id} textoDe={(p) => p.nombre} />
         </select>
         {errorDe(anadir.error, 'idProducto') && <span className="error-campo">{errorDe(anadir.error, 'idProducto')}</span>}
       </label>
@@ -176,8 +182,7 @@ function PrecioVenta({ elaboracion, datos }: { elaboracion: Elaboracion; datos: 
   const foodCostBien = datos.foodCost !== null && datos.foodCost <= limite
 
   return (
-    <section className="tarjeta contenido" style={{ padding: 16 }} aria-labelledby="titulo-venta">
-      <h2 id="titulo-venta" className="titulo-grupo" style={{ margin: 0 }}>Precio de venta</h2>
+    <section className="tarjeta contenido" style={{ padding: 16 }} aria-label="Precio de venta">
 
       {/* Resultados primero: es lo que se viene a consultar */}
       {datos.precioSugerido !== null && (

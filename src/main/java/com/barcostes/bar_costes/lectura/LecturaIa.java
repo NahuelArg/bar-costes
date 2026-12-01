@@ -27,6 +27,7 @@ public record LecturaIa(
             int idArticuloCoincidente,
             int idProductoCoincidente,
             String nombreProductoSugerido,
+            String categoria,
             String dudas) {
     }
 }

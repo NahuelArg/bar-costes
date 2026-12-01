@@ -1,4 +1,5 @@
 import { Ayuda } from '../components/Ayuda'
+import { Bloque, GruposPlegables } from '../components/Agrupado'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
@@ -66,19 +67,18 @@ function BuscadorProductos() {
           </p>
         )}
 
-        <ul className="lista">
-          {filtrados.map((p) => (
-            <li key={p.id}>
-              <Link className="fila-boton" to={`/comparar/${p.id}`}>
-                <span className="principal">
-                  <strong>{p.nombre}</strong>
-                  <span className="secundario">IVA {p.ivaPorcentaje} %</span>
-                </span>
-                <span aria-hidden="true">›</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <GruposPlegables
+          items={filtrados}
+          categoriaDe={(p) => p.categoria}
+          claveDe={(p) => p.id}
+          abiertos={busqueda ? true : undefined}
+          renderItem={(p) => (
+            <Link className="fila-boton" to={`/comparar/${p.id}`}>
+              <strong>{p.nombre}</strong>
+              <span aria-hidden="true">›</span>
+            </Link>
+          )}
+        />
       </main>
     </>
   )
@@ -119,6 +119,9 @@ function Ofertas({ idProducto }: { idProducto: number }) {
           </div>
         )}
 
+        {datos && datos.filas.length > 0 && (
+        <Bloque numero={1} titulo="¿Dónde es más barato?"
+          ayuda="De más barato a más caro, por kilo, litro o unidad. El más barato va en verde.">
         {[...grupos.entries()].map(([unidad, filas]) => (
           <section key={unidad} aria-label={tituloPorUnidad(unidad as FilaComparador['unidadBase'])}>
             {grupos.size > 1 && <h2 className="titulo-grupo">{tituloPorUnidad(unidad as FilaComparador['unidadBase'])}</h2>}
@@ -137,10 +140,17 @@ function Ofertas({ idProducto }: { idProducto: number }) {
             Todos los precios llevan el IVA incluido. Actualizado a {formatearFecha(datos.fechaReferencia)}.
           </p>
         )}
+        </Bloque>
+        )}
 
         {/* Sin "key" ligado a la merma: si no, al guardarla el panel se volvería a montar
             (y se cerraría) justo cuando el usuario sigue configurando raciones. */}
-        {datos && <ConfiguracionRaciones idProducto={datos.idProducto} merma={datos.mermaPorcentaje} />}
+        {datos && (
+          <Bloque numero={datos.filas.length > 0 ? 2 : undefined} titulo="¿Cómo lo sirves?"
+            ayuda="Cañas, copas, lonchas… y cuánto se pierde. Así se calcula el coste de cada ración.">
+            <ConfiguracionRaciones idProducto={datos.idProducto} merma={datos.mermaPorcentaje} />
+          </Bloque>
+        )}
       </main>
     </>
   )

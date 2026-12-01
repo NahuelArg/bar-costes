@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cantidadConUnidad, formatearFecha, porUnidad, tituloPorUnidad } from './textos'
+import { agruparPorCategoria, cantidadConUnidad, formatearFecha, porUnidad, tituloPorUnidad } from './textos'
 
 describe('textos en español', () => {
   it('cantidades con unidad legible', () => {
@@ -20,5 +20,18 @@ describe('textos en español', () => {
   it('fechas sin moverse de día', () => {
     expect(formatearFecha('2026-11-25')).toMatch(/^25 nov 2026$/)
     expect(formatearFecha('2026-01-01')).toMatch(/^1 ene 2026$/)
+  })
+})
+
+describe('agruparPorCategoria', () => {
+  it('ordena por categoría, sin grupos vacíos y respetando el orden de cada grupo', () => {
+    const items = [
+      { n: 'Ginebra', c: 'LICORES' as const },
+      { n: 'Mahou', c: 'CERVEZAS' as const },
+      { n: 'Ron', c: 'LICORES' as const },
+    ]
+    const grupos = agruparPorCategoria(items, (i) => i.c)
+    expect(grupos.map((g) => g.valor)).toEqual(['CERVEZAS', 'LICORES'])
+    expect(grupos[1].items.map((i) => i.n)).toEqual(['Ginebra', 'Ron'])
   })
 })

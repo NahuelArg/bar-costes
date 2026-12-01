@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.barcostes.bar_costes.catalogo.CategoriaProducto;
 import com.barcostes.bar_costes.catalogo.UnidadMedida;
 
 /**
@@ -22,6 +23,7 @@ public record LecturaResponse(
             Integer idArticulo,           // formato existente reconocido, o null
             Integer idProducto,           // producto existente reconocido, o null
             String nombreProducto,        // sugerido por la IA (para crear uno nuevo)
+            CategoriaProducto categoria,  // sugerida por la IA (para crear uno nuevo)
             String envase,
             int unidadesPorFormato,
             BigDecimal contenidoPorUnidad, // null si no se sabe

@@ -4,6 +4,9 @@
 
 export type UnidadMedida = 'KG' | 'G' | 'ML' | 'L' | 'UNID'
 export type TipoProveedor = 'MAYORISTA' | 'SUPERMERCADO'
+export type CategoriaProducto =
+  | 'CERVEZAS' | 'VINOS' | 'LICORES' | 'REFRESCOS' | 'CAFES' | 'LACTEOS' | 'CARNES'
+  | 'PESCADOS' | 'FRUTAS_VERDURAS' | 'PANADERIA' | 'DESPENSA' | 'PREPARADOS' | 'DESECHABLES' | 'OTROS'
 
 export interface TipoIva {
   id: number
@@ -15,6 +18,7 @@ export interface Producto {
   nombre: string
   ivaPorcentaje: number
   mermaPorcentaje: number
+  categoria: CategoriaProducto
 }
 
 /** Cantidad en que se sirve un producto: "Caña" 500 ML, "Zurito" 350 ML. */
@@ -49,6 +53,7 @@ export interface Articulo {
   unidadesPorFormato: number
   contenidoPorUnidad: number
   unidadMedida: UnidadMedida
+  categoria: CategoriaProducto // la del producto
 }
 
 export interface Precio {
@@ -93,6 +98,7 @@ export interface Comparador {
 export interface ProductoRequest {
   nombre: string
   idTipoIva: number
+  categoria: CategoriaProducto
 }
 
 export interface ProveedorRequest {
@@ -187,6 +193,7 @@ export interface LineaLeida {
   idArticulo: number | null
   idProducto: number | null
   nombreProducto: string | null
+  categoria: CategoriaProducto
   envase: string | null
   unidadesPorFormato: number
   contenidoPorUnidad: number | null
@@ -214,6 +221,7 @@ export interface ConfirmarLecturaRequest {
       idProducto: number | null
       nombreProductoNuevo: string | null
       idTipoIva: number | null
+      categoria: CategoriaProducto | null
       envase: string
       unidadesPorFormato: number
       contenidoPorUnidad: number

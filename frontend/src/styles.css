@@ -777,6 +777,99 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
   accent-color: var(--color-primario);
 }
 
+/* ---------- Grupos por categoría ---------- */
+
+.grupos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.grupo > summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  font-weight: 700;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  cursor: pointer;
+  list-style: none; /* quita el triángulo por defecto: ponemos el nuestro */
+}
+
+.grupo > summary::-webkit-details-marker {
+  display: none;
+}
+
+.grupo > summary::after {
+  content: '▸';
+  margin-left: 4px;
+  color: var(--color-texto-suave);
+  transition: transform 0.15s;
+}
+
+.grupo[open] > summary::after {
+  transform: rotate(90deg);
+}
+
+.grupo-cuenta {
+  margin-left: auto; /* empuja el contador a la derecha */
+  min-width: 28px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-fondo);
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.grupo > .lista {
+  margin-top: 8px;
+  padding-left: 8px;
+  border-left: 3px solid var(--color-borde); /* línea que "cuelga" los elementos de su grupo */
+}
+
+/* ---------- Bloques numerados ---------- */
+
+.bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bloque-titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 0;
+  font-size: 1.15rem;
+}
+
+.bloque-numero {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-primario);
+  color: var(--color-primario-texto);
+  font-size: 1rem;
+}
+
+.bloque-ayuda {
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+.bloque-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 /* ---------- Ayuda ---------- */
 
 .ayuda {

@@ -34,7 +34,7 @@ final class EsquemaLectura {
             "additionalProperties", false,
             "required", List.of("descripcion", "envase", "unidadesPorFormato", "contenidoPorUnidad",
                     "unidadMedida", "precioUnitarioSinIva", "ivaPorcentaje", "idArticuloCoincidente",
-                    "idProductoCoincidente", "nombreProductoSugerido", "dudas"),
+                    "idProductoCoincidente", "nombreProductoSugerido", "categoria", "dudas"),
             "properties", Map.ofEntries(
                     Map.entry("descripcion", texto("Descripción tal como aparece en el documento")),
                     Map.entry("envase", texto("Tipo de envase en español con mayúscula inicial: Botella, Garrafa, "
@@ -52,6 +52,12 @@ final class EsquemaLectura {
                     Map.entry("idProductoCoincidente", entero("Id del producto del catálogo al que pertenece; -1 si ninguno")),
                     Map.entry("nombreProductoSugerido", texto("Nombre corto y genérico del producto en español "
                             + "(p. ej. «Ginebra Bombay Sapphire», «Queso cheddar»)")),
+                    // El enum se genera desde CategoriaProducto: una sola fuente de verdad.
+                    Map.entry("categoria", Map.of("type", "string",
+                            "enum", java.util.Arrays.stream(com.barcostes.bar_costes.catalogo.CategoriaProducto.values())
+                                    .map(Enum::name).toList(),
+                            "description", "Familia del producto. LICORES incluye destilados, vermut y cremas; "
+                                    + "DESPENSA: conservas, salsas, aceites; DESECHABLES: envases, guantes, limpieza")),
                     Map.entry("dudas", texto("Vacío si todo está claro; si algo no se lee bien o se ha deducido, "
                             + "explícalo en pocas palabras"))));
 

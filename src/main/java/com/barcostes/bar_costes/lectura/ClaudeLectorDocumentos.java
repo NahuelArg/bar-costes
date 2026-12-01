@@ -80,6 +80,9 @@ public class ClaudeLectorDocumentos implements LectorDocumentos {
             - Si no aparece el tamaño (p. ej. "MARTINI ROJO"), pon contenidoPorUnidad 0,
               unidadMedida "" y explícalo en dudas. No lo inventes.
 
+            Categoría: asigna a cada producto su familia (LICORES para ginebra, vermut, cremas de
+            licor...; DESPENSA para conservas, salsas y aceites; DESECHABLES para envases y guantes).
+
             Catálogo:
             - Te paso los proveedores, productos y formatos que ya existen. Usa sus ids solo si
               es claramente lo mismo (mismo producto y, para el formato, mismo tamaño). Ante la

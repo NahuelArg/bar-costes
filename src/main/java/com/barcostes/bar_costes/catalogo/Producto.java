@@ -34,11 +34,21 @@ public class Producto {
     @Column(name = "merma_porcentaje", nullable = false, precision = 5, scale = 2)
     private BigDecimal mermaPorcentaje = BigDecimal.ZERO;
 
+    // Familia del producto para agrupar listas. EnumType.STRING: se guarda el nombre ("LICORES").
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "categoria", nullable = false, length = 30)
+    private CategoriaProducto categoria = CategoriaProducto.OTROS;
+
     protected Producto(){}
 
     public Producto(String nombre, TipoIva tipoIva){
+        this(nombre, tipoIva, CategoriaProducto.OTROS);
+    }
+
+    public Producto(String nombre, TipoIva tipoIva, CategoriaProducto categoria){
         this.nombre = nombre;
         this.tipoIva = tipoIva;
+        this.categoria = categoria == null ? CategoriaProducto.OTROS : categoria;
     }
 
     public Integer getId(){
@@ -54,9 +64,14 @@ public class Producto {
     }
 
     /** Cambia los datos editables (la merma tiene su propio método y endpoint). */
-    public void actualizar(String nombre, TipoIva tipoIva){
+    public void actualizar(String nombre, TipoIva tipoIva, CategoriaProducto categoria){
         this.nombre = nombre;
         this.tipoIva = tipoIva;
+        this.categoria = categoria == null ? CategoriaProducto.OTROS : categoria;
+    }
+
+    public CategoriaProducto getCategoria(){
+        return categoria;
     }
 
     public BigDecimal getMermaPorcentaje(){

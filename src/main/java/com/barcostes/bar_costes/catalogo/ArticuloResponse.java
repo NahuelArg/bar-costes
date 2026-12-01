@@ -22,7 +22,8 @@ public record ArticuloResponse(
         String formato,
         Integer unidadesPorFormato,
         BigDecimal contenidoPorUnidad,
-        UnidadMedida unidadMedida) {
+        UnidadMedida unidadMedida,
+        CategoriaProducto categoria) {   // la del producto: para agrupar los formatos en la app
 
     /** Método factoría estático (static factory method) que convierte entidad -> DTO. */
     public static ArticuloResponse from(Articulo articulo) {
@@ -33,6 +34,7 @@ public record ArticuloResponse(
                 articulo.getFormato(),
                 articulo.getUnidadesPorFormato(),
                 articulo.getContenidoPorUnidad(),
-                articulo.getUnidadMedida());
+                articulo.getUnidadMedida(),
+                articulo.getProducto().getCategoria());
     }
 }

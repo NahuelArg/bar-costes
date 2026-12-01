@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { OpcionesAgrupadas } from './Agrupado'
 
 import { useBorrarArticulo, useCrearArticulo, useEditarArticulo, useProductos } from '../api/hooks'
 import type { Articulo, UnidadMedida } from '../api/types'
@@ -81,14 +82,8 @@ export function FormularioArticulo({
           aria-invalid={err('idProducto') ? true : undefined}
         >
           <option value="">Elige un producto…</option>
-          {productos.data
-            ?.slice()
-            .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-            .map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nombre}
-              </option>
-            ))}
+          <OpcionesAgrupadas items={productos.data?.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')) ?? []}
+            categoriaDe={(p) => p.categoria} valorDe={(p) => p.id} textoDe={(p) => p.nombre} />
         </select>
         {err('idProducto') && <span className="error-campo">{err('idProducto')}</span>}
       </label>

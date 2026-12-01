@@ -55,13 +55,13 @@ class LecturaApiIntegrationTest {
             return new LecturaIa(proveedorQueLee.get(), 999999, "2026-11-23", List.of(
                     // Ginebra 70 cl a 10,99 sin IVA, 21 %: no existe en el catálogo
                     new LecturaIa.LineaIa("GINEBRA BOMBAY SAPPHIRE 70CL", "Botella", 1, 700, "ML",
-                            10.99, 21, -1, -1, "Ginebra Bombay Sapphire", ""),
+                            10.99, 21, -1, -1, "Ginebra Bombay Sapphire", "LICORES", ""),
                     // Queso al peso: precio por kilo; la IA "inventa" un id que no existe
                     new LecturaIa.LineaIa("QSO CHEDDAR BARRA MC", "Kilo", 1, 1, "KG",
-                            7.94, 4, 888888, 777777, "Queso cheddar", ""),
+                            7.94, 4, 888888, 777777, "Queso cheddar", "INVENTADA", ""),
                     // Sin tamaño en la descripción: contenido 0 y unidad vacía
                     new LecturaIa.LineaIa("MARTINI ROJO", "Botella", 1, 0, "",
-                            7.75, 21, -1, -1, "Martini rojo", "No aparece el tamaño de la botella")));
+                            7.75, 21, -1, -1, "Martini rojo", "LICORES", "No aparece el tamaño de la botella")));
         };
     }
 
@@ -93,6 +93,8 @@ class LecturaApiIntegrationTest {
                 .andExpect(jsonPath("$.lineas[0].contenidoPorUnidad").value(700))
                 .andExpect(jsonPath("$.lineas[0].unidadMedida").value("ML"))
                 .andExpect(jsonPath("$.lineas[0].idTipoIva").value(3))
+                .andExpect(jsonPath("$.lineas[0].categoria").value("LICORES"))
+                .andExpect(jsonPath("$.lineas[1].categoria").value("OTROS"))   // categoría inventada -> OTROS
                 // 7,94 + 4 % = 8,2576 -> 8,26; ids inventados -> descartados
                 .andExpect(jsonPath("$.lineas[1].importeConIva").value(8.26))
                 .andExpect(jsonPath("$.lineas[1].idArticulo").doesNotExist())
@@ -142,7 +144,7 @@ class LecturaApiIntegrationTest {
                  "fecha": "2026-11-23",
                  "lineas": [
                    {"idArticulo": %d, "importe": 8.70},
-                   {"nuevoFormato": {"nombreProductoNuevo": "Ginebra%s", "idTipoIva": 3, "envase": "Botella",
+                   {"nuevoFormato": {"nombreProductoNuevo": "Ginebra%s", "idTipoIva": 3, "categoria": "LICORES", "envase": "Botella",
                                      "unidadesPorFormato": 1, "contenidoPorUnidad": 700, "unidadMedida": "ML"},
                     "importe": 13.30},
                    {"nuevoFormato": {"idProducto": %d, "envase": "Garrafa",

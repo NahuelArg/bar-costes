@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { GruposPlegables } from '../components/Agrupado'
 
 import { useArticulos } from '../api/hooks'
 import { FilaEditable } from '../components/Editable'
@@ -21,19 +22,21 @@ export function ArticulosPage() {
       {articulos.isPending && <Cargando />}
       <MensajeError error={articulos.error} />
       {articulos.isSuccess && lista.length === 0 && <p className="vacio">Aún no hay formatos de compra.</p>}
-      <ul className="lista">
-        {lista.map((a) => (
-          <li key={a.id}>
-            <FilaEditable etiqueta={`${a.nombreProducto} ${a.formato}`}
-              editor={(cerrar) => <FormularioArticulo inicial={a} onCreado={cerrar} />}>
-              <div className="tarjeta">
-                <strong>{a.nombreProducto}</strong>
-                <div className="secundario">{describirFormato(a)}</div>
-              </div>
-            </FilaEditable>
-          </li>
-        ))}
-      </ul>
+      <GruposPlegables
+        items={lista}
+        categoriaDe={(a) => a.categoria}
+        claveDe={(a) => a.id}
+        abiertos={busqueda ? true : undefined}
+        renderItem={(a) => (
+          <FilaEditable etiqueta={`${a.nombreProducto} ${a.formato}`}
+            editor={(cerrar) => <FormularioArticulo inicial={a} onCreado={cerrar} />}>
+            <div className="tarjeta">
+              <strong>{a.nombreProducto}</strong>
+              <div className="secundario">{describirFormato(a)}</div>
+            </div>
+          </FilaEditable>
+        )}
+      />
     </SeccionCatalogo>
   )
 }

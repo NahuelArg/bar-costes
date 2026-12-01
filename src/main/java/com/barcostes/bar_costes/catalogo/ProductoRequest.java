@@ -22,5 +22,9 @@ public record ProductoRequest(
         // Usamos Integer (objeto) y no int (primitivo): si el cliente omite el campo,
         // un int valdría 0 en silencio; un Integer vale null y @NotNull lo detecta.
         @NotNull(message = "es obligatorio")
-        Integer idTipoIva) {
+        Integer idTipoIva,
+
+        // Opcional: si no se envía, el producto queda en "OTROS". Así los clientes que
+        // aún no conocen este campo siguen funcionando (compatibilidad hacia atrás).
+        CategoriaProducto categoria) {
 }
