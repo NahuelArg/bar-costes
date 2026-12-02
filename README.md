@@ -1,25 +1,95 @@
-# Bar Costes
+# Bar Costes — Cost control for a real bar
 
-Control de costes para el bar: precios por proveedor, comparador, raciones y merma,
-escandallos de recetas y lectura de tickets/facturas con IA.
+> Full-stack web app that turns supplier invoices into **cost per pint, per tapa and per plate** for a small bar in Spain. Built with **Java 25 / Spring Boot 4**, **PostgreSQL**, **React 19 + TypeScript**, and the **Claude API** to read invoice photos.
 
-- **Backend:** Spring Boot + PostgreSQL (puerto 5433, base `bar_costes`). Arranque: `./mvnw spring-boot:run`
-- **Frontend:** React + Vite en `frontend/` (ver `frontend/README.md`).
+🇪🇸 *Documentación en español para el equipo: [docs/GUIA_EQUIPO.md](docs/GUIA_EQUIPO.md)*
 
-## Lectura de tickets con IA (Claude)
+<p align="center">
+  <img src="docs/capturas/inicio-movil.png" width="230" alt="Home screen on mobile">
+  <img src="docs/capturas/revision-ticket-movil.png" width="230" alt="Reviewing an invoice read by AI">
+  <img src="docs/capturas/comparador-raciones-movil.png" width="230" alt="Supplier comparison and cost per serving">
+</p>
 
-La pantalla «Leer un ticket con foto» envía la foto o el PDF a la API de Claude, que
-devuelve los productos y precios; se revisan en pantalla antes de guardar nada.
+## The problem
 
-Necesita una clave de API de Anthropic (console.anthropic.com, pago por uso). Se lee de
-la variable de entorno `ANTHROPIC_API_KEY`; **nunca la pongas en el código ni en
-`application.properties`**.
+The bar's owners bought from several wholesalers (Makro, regional distributors) and had no idea:
 
-- IntelliJ: *Run → Edit Configurations → Environment variables* → `ANTHROPIC_API_KEY=...`
-- Git Bash: `export ANTHROPIC_API_KEY=...` antes de `./mvnw spring-boot:run`
+- **Which supplier was actually cheaper** — a 24 × 33 cl crate and a 30 L keg can't be compared at a glance.
+- **How much a single pint costs** once you account for foam, spillage and line cleaning.
+- **How much a tapa costs to make**, and therefore what to charge for it.
 
-Sin clave, la app funciona igual y esa pantalla muestra un aviso.
-Modelo configurable en `app.ia.modelo` (por defecto `claude-opus-5-5`).
+They are not tech-savvy, so the app had to work **on a phone, with big buttons and plain Spanish**.
 
-Privacidad: las imágenes se envían a la API de Anthropic para leerlas; la app no guarda
-ni la imagen ni los datos del cliente que aparezcan en ella.
+## What it does
+
+| Feature | Details |
+|---|---|
+| 📷 **Read invoices with AI** | Photo or PDF → Claude extracts supplier, date and every line (size, net price, VAT). A **mandatory human review** screen comes before anything is saved. |
+| ⚖️ **Supplier comparison** | Current price of each product at each supplier, normalized to **€/kg, €/L or €/unit**, cheapest highlighted, stale prices flagged. |
+| 🍺 **Servings & waste** | Define servings (pint 50 cl, small glass 35 cl) and estimated waste %. *Example: a 50 L keg at 8 % waste → 92 pints at €1.20 each.* |
+| 🍢 **Recipe costing** | Ingredients → cost per dish using the cheapest current price, suggested menu price for a target food-cost %, and margin. |
+| 📦 **Catalog** | Full CRUD for products, suppliers, purchase formats, prices and servings, grouped by category. |
+
+<p align="center">
+  <img src="docs/capturas/escandallo-escritorio.png" width="720" alt="Recipe costing on desktop">
+</p>
+
+## Tech stack
+
+**Backend:** Java 25 · Spring Boot 4.1 (Web MVC, Data JPA, Validation) · Hibernate · PostgreSQL 16 · Flyway · Anthropic Java SDK
+**Frontend:** React 19 · TypeScript · Vite · TanStack Query · React Router
+**Testing:** JUnit 5 · AssertJ · MockMvc (integration) · Vitest · Playwright (manual end-to-end checks)
+
+## Engineering highlights
+
+Things I'd like to talk about in an interview:
+
+- **Money done right.** All amounts are `BigDecimal`, 4 decimals internally and 2 for display, `HALF_UP`, rounded **once** at the end of each calculation. Removing VAT uses 10 intermediate decimals so a €0.60 item doesn't drift to €0.61 on the round trip — there's a test for that.
+- **Ports & adapters for the AI.** Business code depends on a `LectorDocumentos` interface; Claude is just one adapter. Integration tests swap in a fake reader: **fast, free, deterministic, offline**.
+- **Never trust the model blindly.** Claude returns **structured output** (JSON Schema), but every id it suggests is validated against the database, and VAT arithmetic is done in Java, not by the model. Nothing is persisted without a person confirming it.
+- **Consistent error contract.** A global `@RestControllerAdvice` returns **RFC 9457 Problem Details** with per-field errors. `400` vs `404` vs `409` vs `422` vs `503` are used deliberately (e.g. *"supplier has 3 prices, delete them first"* → `409`). No stack traces ever leak.
+- **Data integrity in depth.** Bean Validation mirrors DB `CHECK`/`UNIQUE` constraints for clear messages, and the database remains the final guard — including a race-condition test (10 concurrent duplicate requests → exactly one `201`, nine `409`).
+- **Safe schema evolution.** 5 Flyway migrations, never edited after being applied; additive changes with defaults so existing data and older clients keep working.
+- **Security basics.** Ownership checks on nested resources (no IDOR), secrets only via environment variables, invoice images never stored.
+- **Mobile-first UX for non-technical users.** 52 px touch targets, no horizontal scroll at 360 px (verified with Playwright), numbered steps, buttons that say *what's missing* instead of just being disabled, desktop sidebar layout ≥ 1000 px.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[📱 Browser<br/>React + TS] -- JSON / multipart --> C[Spring MVC<br/>controllers]
+    C --> S[Services<br/>business rules]
+    S --> R[JPA repositories]
+    R --> DB[(PostgreSQL<br/>Flyway)]
+    S --> P{{LectorDocumentos<br/>port}}
+    P --> A[Claude adapter<br/>Anthropic SDK]
+    A --> API[(Claude API)]
+```
+
+Packages are organized **by feature**: `catalogo` (products, suppliers, formats, prices), `costes` (calculator, comparison), `elaboracion` (recipes), `lectura` (AI invoice reading), `comun` (errors, clock).
+
+## Running it locally
+
+Prerequisites: JDK 25, PostgreSQL 16 (port `5433`, database `bar_costes`), Node 22.
+
+```bash
+./mvnw spring-boot:run            # backend on :8080 — Flyway creates the schema
+cd frontend && npm ci && npm run dev   # frontend on :5173
+```
+
+Optional, for invoice reading: set `ANTHROPIC_API_KEY` as an environment variable (never in code).
+
+```bash
+./mvnw test                       # 68 backend tests (needs PostgreSQL running)
+cd frontend && npm test           # 25 frontend tests
+```
+
+Full setup, API reference and conventions: **[docs/GUIA_EQUIPO.md](docs/GUIA_EQUIPO.md)**.
+
+## Status & roadmap
+
+Working MVP used with real invoices. Next steps: authentication (Spring Security), deployment as a single JAR, automated DB backups, Testcontainers for isolated tests, CI with GitHub Actions.
+
+---
+
+*Developer: [your name] · [LinkedIn] · [email]*
