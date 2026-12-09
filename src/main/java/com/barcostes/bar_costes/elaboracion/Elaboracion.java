@@ -43,16 +43,27 @@ public class Elaboracion {
     @Column(name = "food_cost_objetivo", precision = 12, scale = 4)
     private BigDecimal foodCostObjetivo;   // % objetivo, p. ej. 30
 
+    // Raciones que salen de la receta tal como está escrita (1 tortilla -> 8 pinchos). Ver V7.
+    @Column(name = "raciones_por_lote", nullable = false, precision = 12, scale = 4)
+    private BigDecimal racionesPorLote = BigDecimal.ONE;
+
     protected Elaboracion() {
     }
 
-    public Elaboracion(String nombre, TipoIva tipoIvaVenta, BigDecimal precioVenta, BigDecimal foodCostObjetivo) {
-        actualizar(nombre, tipoIvaVenta, precioVenta, foodCostObjetivo);
+    public Elaboracion(String nombre, TipoIva tipoIvaVenta, BigDecimal precioVenta, BigDecimal foodCostObjetivo,
+                       BigDecimal racionesPorLote) {
+        actualizar(nombre, tipoIvaVenta, precioVenta, foodCostObjetivo, racionesPorLote);
     }
 
     /** Un único método de negocio para cambiar los datos (lo usan el constructor y el PUT). */
-    public void actualizar(String nombre, TipoIva tipoIvaVenta, BigDecimal precioVenta, BigDecimal foodCostObjetivo) {
+    public void actualizar(String nombre, TipoIva tipoIvaVenta, BigDecimal precioVenta, BigDecimal foodCostObjetivo,
+                           BigDecimal racionesPorLote) {
         this.nombre = nombre;
+        // null = no se indica: se conserva el valor actual (1 en una receta nueva). Así un
+        // cliente que aún no conoce el campo no borra el rendimiento al editar el nombre.
+        if (racionesPorLote != null) {
+            this.racionesPorLote = racionesPorLote;
+        }
         this.tipoIvaVenta = tipoIvaVenta;
         this.precioVenta = precioVenta;
         this.foodCostObjetivo = foodCostObjetivo;
@@ -63,4 +74,5 @@ public class Elaboracion {
     public TipoIva getTipoIvaVenta() { return tipoIvaVenta; }
     public BigDecimal getPrecioVenta() { return precioVenta; }
     public BigDecimal getFoodCostObjetivo() { return foodCostObjetivo; }
+    public BigDecimal getRacionesPorLote() { return racionesPorLote; }
 }

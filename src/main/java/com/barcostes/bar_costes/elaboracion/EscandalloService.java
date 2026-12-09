@@ -19,8 +19,12 @@ import com.barcostes.bar_costes.costes.PreciosVigentes;
 import com.barcostes.bar_costes.elaboracion.EscandalloResponse.LineaEscandallo;
 
 /**
- * Calcula el escandallo: coste de cada ingrediente con su precio vigente más barato,
- * coste total, precio de venta sugerido y margen con el precio de carta.
+ * Calcula el escandallo: coste de cada ingrediente con el ÚLTIMO precio pagado,
+ * coste de la receta, coste por ración, precio de venta sugerido y margen.
+ *
+ * Por qué el último pagado y no el más barato: el escandallo responde "¿cuánto me
+ * cuesta HOY servir esto?", y lo que cuesta es lo que se acaba de pagar. El más barato
+ * puede ser de un proveedor al que ya no se compra; para eso está el comparador.
  *
  * Reutiliza PreciosVigentes y CalculadoraCostes: el escandallo no "sabe" cómo se elige
  * un precio vigente ni cómo se aplica la merma; solo combina esas piezas.
@@ -55,12 +59,14 @@ public class EscandalloService {
                 .map(i -> calcularLinea(i, hoy))
                 .toList();
 
-        // Suma de los costes a 4 decimales (los que tienen precio). reduce = "acumular".
-        BigDecimal total = lineas.stream()
+        // Coste de la receta entera (el lote): suma a 4 decimales de las líneas con precio.
+        BigDecimal costeLote = lineas.stream()
                 .map(Linea::coste)
                 .filter(c -> c != null)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         boolean completo = lineas.stream().allMatch(l -> l.precio().isPresent());
+        // Lo que se vende es una ración: precio sugerido, margen y food cost van por ración.
+        BigDecimal total = CalculadoraCostes.costePorRacionDeLote(costeLote, e.getRacionesPorLote());
 
         // Todo con IVA: el coste ya lo incluye (sale de lo pagado) y el precio de carta también.
         // Precio sugerido: solo si hay objetivo. Margen y % real: solo si hay precio de carta.
@@ -74,6 +80,8 @@ public class EscandalloService {
                 e.getId(), e.getNombre(), e.getTipoIvaVenta().getPorcentaje(), hoy,
                 lineas.stream().map(EscandalloService::aLinea).toList(),
                 CalculadoraCostes.paraMostrar(total),
+                e.getRacionesPorLote(),
+                CalculadoraCostes.paraMostrar(costeLote),
                 completo,
                 objetivo,
                 mostrar(sugerido),
@@ -84,28 +92,29 @@ public class EscandalloService {
 
     /**
      * Elige, entre los precios vigentes del producto en la MISMA unidad base que el
-     * ingrediente (25 G -> KG), el de menor coste por unidad base, y aplica la merma.
+     * ingrediente (25 G -> KG), el ÚLTIMO pagado (fecha más reciente; a igual fecha, el
+     * último apuntado), y aplica la merma del ingrediente en esta receta.
      */
     private Linea calcularLinea(Ingrediente i, LocalDate hoy) {
         Producto producto = i.getProducto();
         UnidadMedida base = i.getUnidadMedida().unidadBase();
 
-        Optional<Precio> masBarato = preciosVigentes.de(producto.getId(), hoy).stream()
+        Optional<Precio> ultimoPagado = preciosVigentes.de(producto.getId(), hoy).stream()
                 .filter(p -> p.getArticulo().getUnidadMedida().unidadBase() == base)
-                .min(Comparator.comparing(EscandalloService::costePorUnidadBase));
+                .max(Comparator.comparing(Precio::getFecha).thenComparing(Precio::getId));
 
-        if (masBarato.isEmpty()) {
+        if (ultimoPagado.isEmpty()) {
             return new Linea(i, Optional.empty(), null, null);
         }
-        Precio p = masBarato.get();
+        Precio p = ultimoPagado.get();
         Articulo a = p.getArticulo();
         BigDecimal cantidadFormato = CalculadoraCostes.cantidadEnUnidadBase(
                 a.getUnidadesPorFormato(), a.getContenidoPorUnidad(), a.getUnidadMedida());
         // Mismo cálculo que una ración: importe * cantidad usada / cantidad útil del formato.
         // El importe es lo pagado (IVA incluido), así que el coste sale con IVA.
         BigDecimal coste = CalculadoraCostes.costePorRacion(
-                p.getImporte(), cantidadFormato, i.cantidadEnUnidadBase(), producto.getMermaPorcentaje());
-        return new Linea(i, masBarato, costePorUnidadBase(p), coste);
+                p.getImporte(), cantidadFormato, i.cantidadEnUnidadBase(), i.mermaEfectiva());
+        return new Linea(i, ultimoPagado, costePorUnidadBase(p), coste);
     }
 
     private static BigDecimal costePorUnidadBase(Precio p) {
@@ -121,7 +130,8 @@ public class EscandalloService {
         Articulo a = p == null ? null : p.getArticulo();
         return new LineaEscandallo(
                 i.getId(), pr.getId(), pr.getNombre(), i.getCantidad(), i.getUnidadMedida(),
-                pr.getMermaPorcentaje(),
+                i.mermaEfectiva(),
+                i.getMermaPorcentaje() != null,
                 p != null,
                 p == null ? null : p.getProveedor().getNombre(),
                 a == null ? null : a.getFormato(),

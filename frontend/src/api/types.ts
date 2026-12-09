@@ -138,6 +138,7 @@ export interface Elaboracion {
   ivaVentaPorcentaje: number
   precioVenta: number | null // en carta, IVA incluido
   foodCostObjetivo: number | null // %
+  racionesPorLote: number // raciones que salen de la receta (1 tortilla -> 8 pinchos)
 }
 
 export interface ElaboracionRequest {
@@ -145,12 +146,14 @@ export interface ElaboracionRequest {
   idTipoIvaVenta: number
   precioVenta: number | null
   foodCostObjetivo: number | null
+  racionesPorLote?: number | null // opcional: si no se envía, 1
 }
 
 export interface IngredienteRequest {
   idProducto: number
   cantidad: number
   unidadMedida: UnidadMedida
+  mermaPorcentaje?: number | null // opcional: merma en esta receta; si no, la del producto
 }
 
 export interface LineaEscandallo {
@@ -159,7 +162,8 @@ export interface LineaEscandallo {
   nombreProducto: string
   cantidad: number
   unidadMedida: UnidadMedida
-  mermaPorcentaje: number
+  mermaPorcentaje: number // la aplicada
+  mermaPropia: boolean // true si es la de la receta y no la del producto
   tienePrecio: boolean
   // null si el ingrediente no tiene precio vigente:
   nombreProveedor: string | null
@@ -179,7 +183,9 @@ export interface Escandallo {
   ivaVentaPorcentaje: number
   fechaReferencia: string
   ingredientes: LineaEscandallo[]
-  costeTotal: number
+  costeTotal: number // por ración
+  racionesPorLote: number
+  costeLote: number // receta entera
   completo: boolean
   foodCostObjetivo: number | null
   precioSugerido: number | null
