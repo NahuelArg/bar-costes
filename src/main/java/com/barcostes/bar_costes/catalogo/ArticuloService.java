@@ -49,6 +49,7 @@ public class ArticuloService {
         Producto producto = productoRepository.findById(request.idProducto())
                 .orElseThrow(() -> new ReferenciaInvalidaException("idProducto",
                         "No existe el producto con id " + request.idProducto()));
+        producto.adoptarUnidad(request.unidadMedida(), "unidadMedida");
 
         Articulo articulo = repository.save(new Articulo(
                 producto,
@@ -65,6 +66,7 @@ public class ArticuloService {
         Producto producto = productoRepository.findById(request.idProducto())
                 .orElseThrow(() -> new ReferenciaInvalidaException("idProducto",
                         "No existe el producto con id " + request.idProducto()));
+        producto.adoptarUnidad(request.unidadMedida(), "unidadMedida");
         articulo.actualizar(producto, request.formato().trim(), request.unidadesPorFormato(),
                 request.contenidoPorUnidad(), request.unidadMedida());
         return ArticuloResponse.from(articulo);

@@ -35,7 +35,7 @@ public class Ingrediente {
     @JoinColumn(name = "id_producto", nullable = false)
     private Producto producto;
 
-    @Column(name = "cantidad", nullable = false, precision = 10, scale = 3)
+    @Column(name = "cantidad", nullable = false, precision = 12, scale = 4)
     private BigDecimal cantidad;
 
     @Enumerated(EnumType.STRING)

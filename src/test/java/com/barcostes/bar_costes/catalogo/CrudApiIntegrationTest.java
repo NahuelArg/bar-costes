@@ -161,12 +161,13 @@ class CrudApiIntegrationTest {
         int jamon = crear("/api/productos", "{\"nombre\": \"Jamón\", \"idTipoIva\": 2}");
         int otro = crear("/api/productos", "{\"nombre\": \"Otro\", \"idTipoIva\": 2}");
         String url = "/api/productos/" + jamon + "/raciones";
-        int loncha = crear(url, "{\"nombre\": \"loncha\", \"cantidad\": 1, \"unidadMedida\": \"UNID\"}");
+        // Desde V6 todas las raciones de un producto van en la misma magnitud (aquí, peso)
+        int loncha = crear(url, "{\"nombre\": \"loncha\", \"cantidad\": 0.01, \"unidadMedida\": \"KG\"}");
         crear(url, "{\"nombre\": \"Tapa\", \"cantidad\": 50, \"unidadMedida\": \"G\"}");
 
         mvc.perform(get(url + "/" + loncha)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.unidadMedida").value("UNID"));
-        // Corregir "loncha 1 UNID" -> "Loncha 10 G"
+                .andExpect(jsonPath("$.unidadMedida").value("KG"));
+        // Corregir "loncha 0.01 KG" -> "Loncha 10 G"
         json(put(url + "/" + loncha), "{\"nombre\": \"Loncha\", \"cantidad\": 10, \"unidadMedida\": \"G\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nombre").value("Loncha"))

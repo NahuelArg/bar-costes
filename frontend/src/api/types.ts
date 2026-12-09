@@ -19,6 +19,8 @@ export interface Producto {
   ivaPorcentaje: number
   mermaPorcentaje: number
   categoria: CategoriaProducto
+  /** KG, L o UNID. null hasta que el producto tiene su primer formato, ración o receta. */
+  unidadBase: 'KG' | 'L' | 'UNID' | null
 }
 
 /** Cantidad en que se sirve un producto: "Caña" 500 ML, "Zurito" 350 ML. */
