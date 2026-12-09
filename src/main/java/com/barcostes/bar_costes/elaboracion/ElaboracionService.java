@@ -71,6 +71,7 @@ public class ElaboracionService {
         if (ingredienteRepository.existsByElaboracionIdAndProductoId(idElaboracion, producto.getId())) {
             throw new ConflictoException(mensaje);
         }
+        producto.adoptarUnidad(r.unidadMedida(), "unidadMedida");
         try {
             Ingrediente i = ingredienteRepository.saveAndFlush(
                     new Ingrediente(e, producto, r.cantidad(), r.unidadMedida()));

@@ -37,7 +37,7 @@ public class Racion {
     @Column(name = "nombre", nullable = false, length = 30)
     private String nombre;
 
-    @Column(name = "cantidad", nullable = false, precision = 10, scale = 3)
+    @Column(name = "cantidad", nullable = false, precision = 12, scale = 4)
     private BigDecimal cantidad;
 
     @Enumerated(EnumType.STRING)
