@@ -63,12 +63,22 @@ public class ArticuloService {
     @Transactional
     public ArticuloResponse actualizar(Integer id, ArticuloRequest request) {
         Articulo articulo = buscar(id);
+        Producto anterior = articulo.getProducto();
         Producto producto = productoRepository.findById(request.idProducto())
                 .orElseThrow(() -> new ReferenciaInvalidaException("idProducto",
                         "No existe el producto con id " + request.idProducto()));
+        boolean mismoProducto = producto.getId().equals(anterior.getId());
+        if (mismoProducto) {
+            // Si este artículo es su único uso, se puede corregir la unidad (-1 = sin contarlo a él).
+            producto.liberarUnidad(productoRepository.contarUsos(producto.getId()) - 1);
+        }
         producto.adoptarUnidad(request.unidadMedida(), "unidadMedida");
         articulo.actualizar(producto, request.formato().trim(), request.unidadesPorFormato(),
                 request.contenidoPorUnidad(), request.unidadMedida());
+        if (!mismoProducto) {
+            // El artículo se ha movido a otro producto: el anterior puede haberse quedado sin usos.
+            anterior.liberarUnidad(productoRepository.contarUsos(anterior.getId()));
+        }
         return ArticuloResponse.from(articulo);
     }
 
@@ -81,6 +91,7 @@ public class ArticuloService {
                     + precios + " precio(s). Bórralos antes.");
         }
         repository.delete(articulo);
+        articulo.getProducto().liberarUnidad(productoRepository.contarUsos(articulo.getProducto().getId()));
     }
 
     private Articulo buscar(Integer id) {

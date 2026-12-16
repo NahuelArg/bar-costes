@@ -2,6 +2,7 @@ package com.barcostes.bar_costes.catalogo;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -82,6 +83,49 @@ class UnidadBaseApiIntegrationTest {
         int vino = crear("/api/productos", "{\"nombre\": \"Vino\", \"idTipoIva\": 3}");
         crear("/api/productos/" + vino + "/raciones", "{\"nombre\": \"Copa\", \"cantidad\": 150, \"unidadMedida\": \"ML\"}");
         mvc.perform(get("/api/productos/" + vino)).andExpect(jsonPath("$.unidadBase").value("L"));
+    }
+
+    @Test
+    void siElArticuloEsElUnicoUsoSePuedeCorregirLaUnidad() throws Exception {
+        // Error típico: "Harina" dada de alta por unidades cuando se compra por kilos.
+        int harina = crear("/api/productos", "{\"nombre\": \"Harina\", \"idTipoIva\": 2}");
+        int saco = crear("/api/articulos", articulo(harina, "Saco", 1, "1", "UNID"));
+
+        json(put("/api/articulos/" + saco), articulo(harina, "Saco", 1, "25", "KG"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/productos/" + harina)).andExpect(jsonPath("$.unidadBase").value("KG"));
+
+        // Con un segundo uso ya no: la ración depende de la unidad KG.
+        crear("/api/productos/" + harina + "/raciones", "{\"nombre\": \"Cazo\", \"cantidad\": 100, \"unidadMedida\": \"G\"}");
+        json(put("/api/articulos/" + saco), articulo(harina, "Saco", 1, "25", "L"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void siLaRacionEsElUnicoUsoSePuedeCorregirLaUnidad() throws Exception {
+        int vino = crear("/api/productos", "{\"nombre\": \"Vino\", \"idTipoIva\": 3}");
+        int copa = crear("/api/productos/" + vino + "/raciones", "{\"nombre\": \"Copa\", \"cantidad\": 1, \"unidadMedida\": \"UNID\"}");
+
+        json(put("/api/productos/" + vino + "/raciones/" + copa),
+                "{\"nombre\": \"Copa\", \"cantidad\": 150, \"unidadMedida\": \"ML\"}")
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/productos/" + vino)).andExpect(jsonPath("$.unidadBase").value("L"));
+    }
+
+    @Test
+    void alBorrarElUltimoUsoLaUnidadQuedaLibre() throws Exception {
+        int tomate = crear("/api/productos", "{\"nombre\": \"Tomate\", \"idTipoIva\": 2}");
+        int caja = crear("/api/articulos", articulo(tomate, "Caja", 1, "5", "KG"));
+        mvc.perform(delete("/api/articulos/" + caja)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/productos/" + tomate)).andExpect(jsonPath("$.unidadBase").value(nullValue()));
+
+        // Lo mismo con el último ingrediente de una receta.
+        int receta = crear("/api/elaboraciones", "{\"nombre\": \"Ensalada" + sufijo + "\", \"idTipoIvaVenta\": 2}");
+        int linea = crear("/api/elaboraciones/" + receta + "/ingredientes",
+                "{\"idProducto\": " + tomate + ", \"cantidad\": 2, \"unidadMedida\": \"UNID\"}");
+        mvc.perform(get("/api/productos/" + tomate)).andExpect(jsonPath("$.unidadBase").value("UNID"));
+        mvc.perform(delete("/api/elaboraciones/" + receta + "/ingredientes/" + linea)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/productos/" + tomate)).andExpect(jsonPath("$.unidadBase").value(nullValue()));
     }
 
     @Test

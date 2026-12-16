@@ -62,14 +62,18 @@ public class RacionService {
         if (repository.existsByProductoIdAndNombreIgnoreCaseAndIdNot(idProducto, nombre, idRacion)) {
             throw new ConflictoException("El producto ya tiene otra ración llamada '" + nombre + "'");
         }
-        racion.getProducto().adoptarUnidad(request.unidadMedida(), "unidadMedida");
+        Producto producto = racion.getProducto();
+        producto.liberarUnidad(productoRepository.contarUsos(producto.getId()) - 1);
+        producto.adoptarUnidad(request.unidadMedida(), "unidadMedida");
         racion.actualizar(nombre, request.cantidad(), request.unidadMedida());
         return RacionResponse.from(racion);
     }
 
     @Transactional
     public void borrar(Integer idProducto, Integer idRacion) {
-        repository.delete(buscar(idProducto, idRacion));
+        Racion racion = buscar(idProducto, idRacion);
+        repository.delete(racion);
+        racion.getProducto().liberarUnidad(productoRepository.contarUsos(idProducto));
     }
 
     /**
