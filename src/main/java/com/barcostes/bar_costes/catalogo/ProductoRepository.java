@@ -18,4 +18,17 @@ public interface ProductoRepository extends JpaRepository<Producto, Integer> {
     @Query(value = "select exists (select 1 from ingrediente where id_producto = :idProducto)",
            nativeQuery = true)
     boolean seUsaEnRecetas(@Param("idProducto") Integer idProducto);
+
+    /*
+     * Cuántos artículos, raciones e ingredientes usan el producto (decide si su unidad
+     * base se puede corregir). Nativa por el mismo motivo que seUsaEnRecetas. Hibernate
+     * vacía (flush) los cambios pendientes antes de una consulta nativa, así que cuenta
+     * lo que hay en esta transacción, no lo que había al empezar.
+     */
+    @Query(value = """
+            select (select count(*) from articulo    where id_producto = :idProducto)
+                 + (select count(*) from racion      where id_producto = :idProducto)
+                 + (select count(*) from ingrediente where id_producto = :idProducto)
+            """, nativeQuery = true)
+    long contarUsos(@Param("idProducto") Integer idProducto);
 }

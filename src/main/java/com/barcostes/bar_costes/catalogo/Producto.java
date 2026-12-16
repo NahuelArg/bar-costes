@@ -109,6 +109,20 @@ public class Producto {
         }
     }
 
+    /**
+     * Deja la unidad base libre (null) si nada más la usa, para poder corregir un error
+     * ("Harina" dada de alta en UNID cuando era KG) o empezar de cero al borrar el último uso.
+     * La regla vive aquí; el servicio solo aporta el dato que la entidad no puede saber.
+     *
+     * @param otrosUsos artículos, raciones e ingredientes del producto SIN contar el que
+     *                  se está editando (o, tras un borrado, todos los que quedan)
+     */
+    public void liberarUnidad(long otrosUsos){
+        if (otrosUsos == 0) {
+            unidadBase = null;
+        }
+    }
+
     public BigDecimal getMermaPorcentaje(){
         return mermaPorcentaje;
     }
