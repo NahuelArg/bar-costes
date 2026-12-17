@@ -25,6 +25,11 @@ public class Proveedor {
         this.tipo = tipo;
     }
 
+    public void actualizar(String nombre, TipoProveedor tipo){
+        this.nombre = nombre;
+        this.tipo = tipo;
+    }
+
     public Integer getId(){return id;}
     public String getNombre(){return nombre;}
     public TipoProveedor getTipo(){return tipo;}
