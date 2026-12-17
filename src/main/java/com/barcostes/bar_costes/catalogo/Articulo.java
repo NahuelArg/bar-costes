@@ -55,8 +55,8 @@ public class Articulo {
 
     // Contenido de cada unidad (330 en el ejemplo). BigDecimal y no double:
     // double tiene errores de redondeo binario (0.1 + 0.2 != 0.3), inaceptable
-    // para cálculos de costes. precision/scale reflejan NUMERIC(10,3).
-    @Column(name = "contenido_por_unidad", nullable = false, precision = 10, scale = 3)
+    // para cálculos de costes. precision/scale reflejan NUMERIC(12,4) (V6).
+    @Column(name = "contenido_por_unidad", nullable = false, precision = 12, scale = 4)
     private BigDecimal contenidoPorUnidad;
 
     // EnumType.STRING guarda el nombre ("ML"). Nunca uses ORDINAL (guarda 0,1,2...):

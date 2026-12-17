@@ -37,10 +37,10 @@ public class Elaboracion {
     private TipoIva tipoIvaVenta;
 
     // Opcionales (pueden ser null): sin @Column(nullable = false).
-    @Column(name = "precio_venta", precision = 10, scale = 2)
+    @Column(name = "precio_venta", precision = 12, scale = 4)
     private BigDecimal precioVenta;        // precio en carta, IVA incluido
 
-    @Column(name = "food_cost_objetivo", precision = 5, scale = 2)
+    @Column(name = "food_cost_objetivo", precision = 12, scale = 4)
     private BigDecimal foodCostObjetivo;   // % objetivo, p. ej. 30
 
     protected Elaboracion() {

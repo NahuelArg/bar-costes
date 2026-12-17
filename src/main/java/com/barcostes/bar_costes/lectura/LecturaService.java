@@ -263,6 +263,7 @@ public class LecturaService {
             throw new ReferenciaInvalidaException(ruta, "Elige un formato existente o crea uno nuevo");
         }
         Producto producto = resolverProducto(f, ruta + ".nuevoFormato", c);
+        producto.adoptarUnidad(f.unidadMedida(), ruta + ".nuevoFormato.unidadMedida");
         c.formatosCreados++;
         return articuloRepository.save(new Articulo(producto, f.envase().trim(), f.unidadesPorFormato(),
                 f.contenidoPorUnidad(), f.unidadMedida()));

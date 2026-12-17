@@ -35,8 +35,8 @@ public record ArticuloRequest(
         @Positive(message = "debe ser mayor que 0")
         Integer unidadesPorFormato,
 
-        // @Digits evita valores que no caben en NUMERIC(10,3): 10 dígitos en total,
-        // 3 decimales -> 7 enteros como máximo.
+        // @Digits limita la ENTRADA a 7 enteros y 3 decimales (330 ML, 0.75 L).
+        // La columna es más amplia (NUMERIC(12,4) desde V6), así que siempre cabe.
         @NotNull(message = "es obligatorio")
         @Positive(message = "debe ser mayor que 0")
         @Digits(integer = 7, fraction = 3, message = "admite como máximo 7 dígitos enteros y 3 decimales")

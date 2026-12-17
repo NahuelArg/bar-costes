@@ -26,7 +26,8 @@ public record PrecioRequest(
 
         // Importe PAGADO, IVA incluido.
         // @PositiveOrZero = >= 0 (CHECK importe >= 0). Se permite 0 para muestras/regalos.
-        // @Digits replica NUMERIC(10,2): 8 enteros y 2 decimales.
+        // @Digits: lo que escribe una persona son euros con 2 decimales. La columna admite
+        // más (NUMERIC(12,4) desde V6) para los precios que salen de dividir un albarán.
         @NotNull(message = "es obligatorio")
         @PositiveOrZero(message = "debe ser mayor o igual que 0")
         @Digits(integer = 8, fraction = 2, message = "admite como máximo 8 dígitos enteros y 2 decimales")

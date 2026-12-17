@@ -71,6 +71,7 @@ public class ElaboracionService {
         if (ingredienteRepository.existsByElaboracionIdAndProductoId(idElaboracion, producto.getId())) {
             throw new ConflictoException(mensaje);
         }
+        producto.adoptarUnidad(r.unidadMedida(), "unidadMedida");
         try {
             Ingrediente i = ingredienteRepository.saveAndFlush(
                     new Ingrediente(e, producto, r.cantidad(), r.unidadMedida()));
@@ -88,6 +89,8 @@ public class ElaboracionService {
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "No existe el ingrediente " + idIngrediente + " en la elaboración " + idElaboracion));
         ingredienteRepository.delete(i);
+        Producto producto = i.getProducto();
+        producto.liberarUnidad(productoRepository.contarUsos(producto.getId()));
     }
 
     @Transactional(readOnly = true)
@@ -103,8 +106,12 @@ public class ElaboracionService {
     @Transactional
     public void borrar(Integer id) {
         Elaboracion e = buscar(id);
-        ingredienteRepository.deleteAll(ingredienteRepository.findByElaboracionIdOrderByIdAsc(id));
+        List<Ingrediente> ingredientes = ingredienteRepository.findByElaboracionIdOrderByIdAsc(id);
+        ingredienteRepository.deleteAll(ingredientes);
         repository.delete(e);
+        // Un producto que solo se usaba en esta receta queda con la unidad libre.
+        ingredientes.forEach(i -> i.getProducto()
+                .liberarUnidad(productoRepository.contarUsos(i.getProducto().getId())));
     }
 
     Elaboracion buscar(Integer id) {

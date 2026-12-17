@@ -66,7 +66,7 @@ class ComparadorApiIntegrationTest {
 
         int caja8x1kg = articulo(producto, "Caja", 8, "1", "KG");
         int bolsa500g = articulo(producto, "Bolsa", 1, "500", "G");
-        int pack6 = articulo(producto, "Pack", 6, "1", "UNID");
+        // Desde V6 un producto no mezcla magnitudes: un "Pack 6 UNID" de harina daría 400.
 
         // Historial caja/p1: el vigente a 01/12 es el de 20/11 (24,00); el de 15/12 es futuro.
         precio(caja8x1kg, p1, "2026-11-01", "30.00");
@@ -75,14 +75,13 @@ class ComparadorApiIntegrationTest {
         precio(caja8x1kg, p2, "2026-11-25", "26.00"); // 26 / 8 KG = 3.25 EUR/KG
         precio(bolsa500g, p1, "2026-12-01", "1.40");  // 1.40 / 0.5 KG = 2.80 EUR/KG (vigente hoy mismo)
         precio(bolsa500g, p2, "2026-12-05", "1.00");  // solo precio futuro -> no aparece
-        precio(pack6, p1, "2026-11-01", "3.00");      // 3 / 6 = 0.50 EUR/UNID
 
         // ---------- Act + Assert ----------
         mvc.perform(get("/api/productos/" + producto + "/comparador"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nombreProducto").value("Harina"))
                 .andExpect(jsonPath("$.fechaReferencia").value("2026-12-01"))
-                .andExpect(jsonPath("$.filas", hasSize(4)))
+                .andExpect(jsonPath("$.filas", hasSize(3)))
                 // Fila 0: la más barata en KG
                 .andExpect(jsonPath("$.filas[0].idArticulo").value(bolsa500g))
                 .andExpect(jsonPath("$.filas[0].unidadBase").value("KG"))
@@ -100,11 +99,7 @@ class ComparadorApiIntegrationTest {
                 // Fila 2: caja en p2
                 .andExpect(jsonPath("$.filas[2].idProveedor").value(p2))
                 .andExpect(jsonPath("$.filas[2].costePorUnidadBaseConIva").value(3.25))
-                .andExpect(jsonPath("$.filas[2].masBarato").value(false))
-                // Fila 3: UNID se compara aparte; es la única, así que es la más barata de su grupo
-                .andExpect(jsonPath("$.filas[3].unidadBase").value("UNID"))
-                .andExpect(jsonPath("$.filas[3].costePorUnidadBaseConIva").value(0.50))
-                .andExpect(jsonPath("$.filas[3].masBarato").value(true));
+                .andExpect(jsonPath("$.filas[2].masBarato").value(false));
     }
 
     /**
