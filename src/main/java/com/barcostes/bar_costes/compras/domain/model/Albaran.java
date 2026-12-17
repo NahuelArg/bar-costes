@@ -4,8 +4,10 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -65,11 +67,20 @@ public class Albaran {
         return new Albaran(id, cabecera, lineas, estado, confirmadoEn, version);
     }
 
-    /** La persona corrige lo que leyó la IA. Sustituye cabecera y líneas enteras (semántica PUT). */
+    /**
+     * La persona corrige lo que leyó la IA. Sustituye cabecera y líneas enteras (semántica PUT).
+     * La propuesta de la IA de cada línea se conserva (por número de línea): el cliente no la envía.
+     */
     public void corregir(Cabecera nuevaCabecera, List<LineaAlbaran> nuevasLineas) {
         exigirBorrador("corregir");
+        Map<Integer, String> propuestas = new HashMap<>();
+        lineas.stream().filter(l -> l.propuestaIa() != null)
+                .forEach(l -> propuestas.put(l.numeroLinea(), l.propuestaIa()));
         this.cabecera = Objects.requireNonNull(nuevaCabecera, "cabecera");
-        this.lineas = validarLineas(nuevasLineas);
+        this.lineas = validarLineas(Objects.requireNonNull(nuevasLineas, "lineas").stream()
+                .map(l -> l.propuestaIa() == null && propuestas.containsKey(l.numeroLinea())
+                        ? l.conPropuesta(propuestas.get(l.numeroLinea())) : l)
+                .toList());
     }
 
     /**

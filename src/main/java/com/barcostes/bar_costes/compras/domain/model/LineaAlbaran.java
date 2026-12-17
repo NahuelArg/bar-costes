@@ -16,9 +16,11 @@ import java.util.Optional;
  * @param idArticulo          formato de compra del catálogo; null si la IA no lo reconoció (solo en borrador)
  * @param cantidad            número de formatos comprados (3 cajas)
  * @param importe             total de la línea, IVA incluido (54,00)
+ * @param propuestaIa         lo que propuso la IA para una línea sin formato (JSON tal cual), o null.
+ *                            El dominio no lo interpreta: solo lo guarda para enseñarlo en la revisión.
  */
 public record LineaAlbaran(int numeroLinea, String descripcionOriginal, Integer idArticulo,
-                           BigDecimal cantidad, BigDecimal importe) {
+                           BigDecimal cantidad, BigDecimal importe, String propuestaIa) {
 
     private static final int ESCALA = 4;
 
@@ -38,6 +40,17 @@ public record LineaAlbaran(int numeroLinea, String descripcionOriginal, Integer 
             throw new IllegalArgumentException("importe no puede ser negativo");
         }
         descripcionOriginal = descripcionOriginal.trim();
+    }
+
+    /** Línea escrita o corregida a mano: sin propuesta de la IA. */
+    public LineaAlbaran(int numeroLinea, String descripcionOriginal, Integer idArticulo,
+                        BigDecimal cantidad, BigDecimal importe) {
+        this(numeroLinea, descripcionOriginal, idArticulo, cantidad, importe, null);
+    }
+
+    /** La misma línea con la propuesta de la IA que tenía antes (al corregir no se pierde). */
+    public LineaAlbaran conPropuesta(String propuesta) {
+        return new LineaAlbaran(numeroLinea, descripcionOriginal, idArticulo, cantidad, importe, propuesta);
     }
 
     public Optional<Integer> articulo() {
