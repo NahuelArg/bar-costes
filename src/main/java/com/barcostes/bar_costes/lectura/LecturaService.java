@@ -76,13 +76,19 @@ public class LecturaService {
      * consulta al repositorio abre y cierra su propia transacción corta.
      */
     public LecturaResponse leer(MultipartFile archivo) {
-        String tipo = validarArchivo(archivo);
-        byte[] contenido;
+        if (archivo == null || archivo.isEmpty()) {
+            throw new ArchivoNoValidoException("No se ha recibido ningún archivo.");
+        }
         try {
-            contenido = archivo.getBytes();
+            return leer(archivo.getBytes(), archivo.getContentType());
         } catch (IOException e) {
             throw new ArchivoNoValidoException("No se ha podido leer el archivo subido.");
         }
+    }
+
+    /** Lo mismo con los bytes ya en memoria (lo usa compras a través de su puerto ExtractorReciboPort). */
+    public LecturaResponse leer(byte[] contenido, String tipoMime) {
+        String tipo = validarArchivo(contenido, tipoMime);
 
         // Catálogo actual: la IA lo usa para reconocer lo que ya tenemos.
         Map<Integer, Proveedor> proveedores = porId(proveedorRepository.findAll(), Proveedor::getId);
@@ -121,19 +127,19 @@ public class LecturaService {
                 .orElse(null);
     }
 
-    private static String validarArchivo(MultipartFile archivo) {
-        if (archivo == null || archivo.isEmpty()) {
+    private static String validarArchivo(byte[] contenido, String tipoMime) {
+        if (contenido == null || contenido.length == 0) {
             throw new ArchivoNoValidoException("No se ha recibido ningún archivo.");
         }
-        String tipo = archivo.getContentType() == null ? "" : archivo.getContentType().toLowerCase();
+        String tipo = tipoMime == null ? "" : tipoMime.toLowerCase();
         if (TIPOS_IMAGEN.contains(tipo)) {
-            if (archivo.getSize() > MAX_IMAGEN) {
+            if (contenido.length > MAX_IMAGEN) {
                 throw new ArchivoNoValidoException("La foto supera los 5 MB. Prueba con una foto más pequeña.");
             }
             return tipo;
         }
         if ("application/pdf".equals(tipo)) {
-            if (archivo.getSize() > MAX_PDF) {
+            if (contenido.length > MAX_PDF) {
                 throw new ArchivoNoValidoException("El PDF supera los 20 MB.");
             }
             return tipo;
