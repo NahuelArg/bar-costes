@@ -42,14 +42,28 @@ public class Ingrediente {
     @Column(name = "unidad_medida", nullable = false, length = 10)
     private UnidadMedida unidadMedida;
 
+    // Merma de este ingrediente EN ESTA RECETA (pelar, cocer...). null = la del producto. Ver V7.
+    @Column(name = "merma_porcentaje", precision = 12, scale = 4)
+    private BigDecimal mermaPorcentaje;
+
     protected Ingrediente() {
     }
 
-    public Ingrediente(Elaboracion elaboracion, Producto producto, BigDecimal cantidad, UnidadMedida unidadMedida) {
+    public Ingrediente(Elaboracion elaboracion, Producto producto, BigDecimal cantidad, UnidadMedida unidadMedida,
+                       BigDecimal mermaPorcentaje) {
         this.elaboracion = elaboracion;
         this.producto = producto;
         this.cantidad = cantidad;
         this.unidadMedida = unidadMedida;
+        this.mermaPorcentaje = mermaPorcentaje;
+    }
+
+    /**
+     * Merma que se aplica al calcular el coste: la propia de la receta si se indicó,
+     * si no la general del producto (que suele ser la de servirlo tal cual: espuma, derrames).
+     */
+    public BigDecimal mermaEfectiva() {
+        return mermaPorcentaje != null ? mermaPorcentaje : producto.getMermaPorcentaje();
     }
 
     /** 25 G -> 0.025 KG (exacto). */
@@ -62,4 +76,6 @@ public class Ingrediente {
     public Producto getProducto() { return producto; }
     public BigDecimal getCantidad() { return cantidad; }
     public UnidadMedida getUnidadMedida() { return unidadMedida; }
+    /** La merma propia de la receta, o null si usa la del producto (ver mermaEfectiva). */
+    public BigDecimal getMermaPorcentaje() { return mermaPorcentaje; }
 }

@@ -177,6 +177,15 @@ public final class CalculadoraCostes {
         return coste.multiply(CIEN).divide(precioSinIva, ESCALA_INTERNA, REDONDEO);
     }
 
+    /**
+     * Coste de UNA ración a partir del coste de la receta entera (el lote).
+     * Tortilla de 4,80 EUR que da 8 pinchos -> 0,6000 EUR por pincho.
+     * El rendimiento se valida > 0 en la API y en la BD, así que no hay división por cero.
+     */
+    public static BigDecimal costePorRacionDeLote(BigDecimal costeLote, BigDecimal racionesPorLote) {
+        return costeLote.divide(racionesPorLote, ESCALA_INTERNA, REDONDEO);
+    }
+
     /** Pasa un valor interno (4 decimales) al formato de presentación (2 decimales). */
     public static BigDecimal paraMostrar(BigDecimal valor) {
         return valor.setScale(ESCALA_VISUAL, REDONDEO);

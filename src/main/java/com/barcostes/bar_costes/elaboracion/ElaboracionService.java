@@ -46,7 +46,8 @@ public class ElaboracionService {
         if (repository.existsByNombreIgnoreCase(nombre)) {
             throw new ConflictoException("Ya existe una elaboración llamada '" + nombre + "'");
         }
-        Elaboracion e = new Elaboracion(nombre, tipoIva(r.idTipoIvaVenta()), r.precioVenta(), r.foodCostObjetivo());
+        Elaboracion e = new Elaboracion(nombre, tipoIva(r.idTipoIvaVenta()), r.precioVenta(), r.foodCostObjetivo(),
+                r.racionesPorLote());
         return ElaboracionResponse.from(guardar(e, nombre));
     }
 
@@ -57,7 +58,7 @@ public class ElaboracionService {
         if (repository.existsByNombreIgnoreCaseAndIdNot(nombre, id)) {
             throw new ConflictoException("Ya existe otra elaboración llamada '" + nombre + "'");
         }
-        e.actualizar(nombre, tipoIva(r.idTipoIvaVenta()), r.precioVenta(), r.foodCostObjetivo());
+        e.actualizar(nombre, tipoIva(r.idTipoIvaVenta()), r.precioVenta(), r.foodCostObjetivo(), r.racionesPorLote());
         return ElaboracionResponse.from(guardar(e, nombre));
     }
 
@@ -74,7 +75,7 @@ public class ElaboracionService {
         producto.adoptarUnidad(r.unidadMedida(), "unidadMedida");
         try {
             Ingrediente i = ingredienteRepository.saveAndFlush(
-                    new Ingrediente(e, producto, r.cantidad(), r.unidadMedida()));
+                    new Ingrediente(e, producto, r.cantidad(), r.unidadMedida(), r.mermaPorcentaje()));
             return IngredienteResponse.from(i);
         } catch (DataIntegrityViolationException ex) {
             throw new ConflictoException(mensaje);
