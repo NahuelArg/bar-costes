@@ -1,0 +1,42 @@
+# Infraestructura como código (Render Blueprint): qué se despliega y cómo.
+# Al fusionar en master, Render aplica los cambios de este archivo y despliega la app.
+databases:
+  - name: bar-costes-db
+    databaseName: bar_costes_db
+    user: bar_costes_db_user
+    plan: basic-256mb
+    region: frankfurt
+    postgresMajorVersion: "16"
+    diskSizeGB: 1
+
+services:
+  - type: web
+    name: bar-costes
+    runtime: docker
+    plan: starter            # el plan gratuito se duerme y tarda ~1 min en despertar
+    region: frankfurt
+    branch: master
+    autoDeploy: true
+    healthCheckPath: /salud
+    envVars:
+      # Base de datos: Render rellena estos valores con los de bar-costes-db.
+      - key: DB_HOST
+        fromDatabase: { name: bar-costes-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: bar-costes-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: bar-costes-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: bar-costes-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: bar-costes-db, property: password }
+      # Acceso a la app. Los secretos los genera Render: NUNCA van en este archivo (repo público).
+      - key: APP_USUARIO
+        value: bar
+      - key: APP_CONTRASENA
+        generateValue: true
+      - key: APP_CLAVE_RECORDAR
+        generateValue: true
+      # Opcional: lectura de tickets con IA. Se rellena a mano en el panel de Render.
+      - key: ANTHROPIC_API_KEY
+        sync: false

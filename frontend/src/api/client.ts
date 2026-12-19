@@ -40,20 +40,40 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Token CSRF que el backend deja en la cookie XSRF-TOKEN (solo en producción).
+ * Hay que devolverlo en la cabecera X-XSRF-TOKEN en cada POST/PUT/DELETE: otra web
+ * no puede leer nuestras cookies, así que no puede falsificar esa cabecera.
+ */
+function tokenCsrf(): string | undefined {
+  const cookie = document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))
+  return cookie ? decodeURIComponent(cookie.substring('XSRF-TOKEN='.length)) : undefined
+}
+
+function cabeceras(init?: RequestInit): HeadersInit {
+  const resultado = new Headers(init?.headers)
+  // Con FormData (subida de archivos) NO se pone Content-Type: el navegador lo pone
+  // solo con el "boundary" que separa las partes (multipart/form-data; boundary=...).
+  if (!(init?.body instanceof FormData)) resultado.set('Content-Type', 'application/json')
+  const metodo = init?.method ?? 'GET'
+  const token = tokenCsrf()
+  if (metodo !== 'GET' && token) resultado.set('X-XSRF-TOKEN', token)
+  return resultado
+}
+
 async function peticion<T>(url: string, init?: RequestInit): Promise<T> {
   let respuesta: Response
   try {
-    respuesta = await fetch(url, {
-      ...init,
-      // Con FormData (subida de archivos) NO se pone Content-Type: el navegador lo pone
-      // solo con el "boundary" que separa las partes (multipart/form-data; boundary=...).
-      headers: init?.body instanceof FormData
-        ? init?.headers
-        : { 'Content-Type': 'application/json', ...init?.headers },
-    })
+    respuesta = await fetch(url, { ...init, headers: cabeceras(init) })
   } catch {
     // fetch solo lanza si no hubo respuesta: sin red o backend apagado.
     throw new ApiError(0, 'No se puede conectar con el servidor. ¿Está arrancado el backend?')
+  }
+
+  // 401 = la sesión ha caducado (solo pasa en producción): a la página de login.
+  if (respuesta.status === 401) {
+    window.location.assign('/login')
+    throw new ApiError(401, 'Tienes que iniciar sesión de nuevo.')
   }
 
   // fetch NO lanza excepción con 400/404/500: hay que comprobar response.ok a mano.
