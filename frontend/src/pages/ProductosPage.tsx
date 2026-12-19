@@ -95,7 +95,10 @@ function FormularioProducto({ inicial, onHecho }: { inicial?: Producto; onHecho:
         </button>
       </form>
       {/* El borrado va FUERA del <form>: es otra acción, no un envío del formulario. */}
-      {inicial && <BotonBorrar id={inicial.id} nombre={inicial.nombre} mutacion={borrar} onBorrado={onHecho} />}
+      {inicial && (
+        <BotonBorrar id={inicial.id} nombre={inicial.nombre} mutacion={borrar} onBorrado={onHecho}
+          aviso="También se borrarán sus formatos de compra y todos sus precios." />
+      )}
     </div>
   )
 }

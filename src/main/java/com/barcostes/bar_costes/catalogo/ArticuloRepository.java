@@ -34,6 +34,6 @@ public interface ArticuloRepository extends JpaRepository<Articulo, Integer> {
     @EntityGraph(attributePaths = "producto")
     Optional<Articulo> findById(Integer id);
 
-    /** Para impedir borrar un producto que aún tiene artículos. */
-    long countByProductoId(Integer idProducto);
+    /** Borra los formatos de un producto (sus precios se borran antes). Ver PrecioRepository. */
+    void deleteByProductoId(Integer idProducto);
 }

@@ -22,16 +22,19 @@ public class ProductoService {
     private final TipoIvaRepository tipoIvaRepository;
     private final ArticuloRepository articuloRepository;
     private final RacionRepository racionRepository;
+    private final PrecioRepository precioRepository;
 
     // Inyección de dependencias por constructor (constructor injection): Spring pasa
     // los repositorios al crear el servicio. Es la forma recomendada frente a
     // @Autowired en atributos: los campos pueden ser final y el test es trivial.
     public ProductoService(ProductoRepository repository, TipoIvaRepository tipoIvaRepository,
-                           ArticuloRepository articuloRepository, RacionRepository racionRepository) {
+                           ArticuloRepository articuloRepository, RacionRepository racionRepository,
+                           PrecioRepository precioRepository) {
         this.repository = repository;
         this.tipoIvaRepository = tipoIvaRepository;
         this.articuloRepository = articuloRepository;
         this.racionRepository = racionRepository;
+        this.precioRepository = precioRepository;
     }
 
     // readOnly = true: optimización (Hibernate no comprueba cambios al terminar)
@@ -93,11 +96,6 @@ public class ProductoService {
     @Transactional
     public void borrar(Integer id) {
         Producto producto = buscar(id);
-        long articulos = articuloRepository.countByProductoId(id);
-        if (articulos > 0) {
-            throw new ConflictoException("No se puede borrar '" + producto.getNombre() + "': tiene "
-                    + articulos + " artículo(s). Bórralos antes.");
-        }
         // Comprobación EXPLÍCITA antes de borrar. No basta con esperar el error de la BD:
         // si el ingrediente está cargado en memoria, Hibernate falla antes de llegar a la
         // BD con otra excepción (TransientPropertyValueException) y acabaría en un 500.
@@ -105,6 +103,12 @@ public class ProductoService {
             throw new ConflictoException("No se puede borrar '" + producto.getNombre()
                     + "': se usa en alguna receta. Quítalo antes de la receta.");
         }
+        // Decidido por Nahuel (2026-12-19): borrar un producto borra también sus formatos de
+        // compra y los precios de esos formatos (antes había que ir de abajo arriba a mano).
+        // Lo que NO se borra solo es una receta: eso sigue dando 409 (comprobado arriba).
+        // Orden: precios -> formatos -> raciones -> producto, para no romper claves foráneas.
+        precioRepository.deleteByArticuloProductoId(id);
+        articuloRepository.deleteByProductoId(id);
         racionRepository.deleteByProductoId(id);
         try {
             repository.delete(producto);

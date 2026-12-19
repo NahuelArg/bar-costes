@@ -22,7 +22,8 @@ public enum UnidadMedida {
     G,    // gramos
     ML,   // mililitros
     L,    // litros
-    UNID; // unidades sueltas (p. ej. huevos, limones)
+    UNID, // unidades sueltas (p. ej. huevos, limones)
+    M;    // metros (bobinas de papel, papel higiénico, film...): ver V8
 
     // Constante para no crear el mismo BigDecimal cada vez. Se crea desde un String
     // ("0.001") y no desde un double (0.001): new BigDecimal(0.001) arrastraría el
@@ -30,7 +31,7 @@ public enum UnidadMedida {
     private static final BigDecimal MIL_AVOS = new BigDecimal("0.001");
 
     /**
-     * Unidad en la que se comparan los costes: KG y G -> KG; L y ML -> L; UNID -> UNID.
+     * Unidad en la que se comparan los costes: KG y G -> KG; L y ML -> L; UNID -> UNID; M -> M.
      *
      * "switch expression" (Java 14+): si mañana se añade una constante nueva al enum
      * y no se contempla aquí, el código NO compila. El compilador nos avisa del olvido.
@@ -40,6 +41,7 @@ public enum UnidadMedida {
             case KG, G -> KG;
             case L, ML -> L;
             case UNID -> UNID;
+            case M -> M;
         };
     }
 
@@ -50,7 +52,7 @@ public enum UnidadMedida {
     public BigDecimal factorABase() {
         return switch (this) {
             case G, ML -> MIL_AVOS;
-            case KG, L, UNID -> BigDecimal.ONE;
+            case KG, L, UNID, M -> BigDecimal.ONE;
         };
     }
 }

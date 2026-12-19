@@ -68,18 +68,37 @@ class CrudApiIntegrationTest {
                 {"idArticulo": %d, "idProveedor": %d, "fecha": "2026-11-01", "importe": 14.00}"""
                 .formatted(articulo, proveedor));
 
-        // Con dependientes -> 409 y un mensaje que dice qué hacer
-        mvc.perform(delete("/api/productos/" + producto)).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(containsString("artículo")));
-        mvc.perform(delete("/api/articulos/" + articulo)).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(containsString("precio")));
+        // Un proveedor con precios NO se borra: es el historial de lo que se le ha pagado.
         mvc.perform(delete("/api/proveedores/" + proveedor)).andExpect(status().isConflict());
 
-        // Borrando de abajo arriba (precio -> artículo -> producto y proveedor) sí se puede
-        mvc.perform(delete("/api/precios/" + precio)).andExpect(status().isNoContent());
+        // Borrar un formato borra también sus precios (antes daba 409)
         mvc.perform(delete("/api/articulos/" + articulo)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/precios/" + precio)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/articulos/" + articulo)).andExpect(status().isNotFound());
+
+        // Sin precios, el proveedor ya se puede borrar
         mvc.perform(delete("/api/productos/" + producto)).andExpect(status().isNoContent());
         mvc.perform(delete("/api/proveedores/" + proveedor)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void borrarUnProductoBorraSusFormatosYPrecios() throws Exception {
+        int producto = crear("/api/productos", "{\"nombre\": \"Bobina" + sufijo + "\", \"idTipoIva\": 1}");
+        int proveedor = crear("/api/proveedores", "{\"nombre\": \"Makro" + sufijo + "\", \"tipo\": \"MAYORISTA\"}");
+        int articulo = crear("/api/articulos", """
+                {"idProducto": %d, "formato": "Pack", "unidadesPorFormato": 6,
+                 "contenidoPorUnidad": 106, "unidadMedida": "M"}""".formatted(producto));
+        int precio = crear("/api/precios", """
+                {"idArticulo": %d, "idProveedor": %d, "fecha": "2026-12-19", "importe": 22.32}"""
+                .formatted(articulo, proveedor));
+
+        mvc.perform(delete("/api/productos/" + producto)).andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/productos/" + producto)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/articulos/" + articulo)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/precios/" + precio)).andExpect(status().isNotFound());
+        // El proveedor no se toca: puede tener precios de otros productos
+        mvc.perform(get("/api/proveedores/" + proveedor)).andExpect(status().isOk());
     }
 
     @Test

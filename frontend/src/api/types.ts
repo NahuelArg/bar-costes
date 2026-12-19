@@ -2,7 +2,7 @@
 // Mantenerlos alineados es responsabilidad nuestra: si cambia un record en Java,
 // hay que cambiarlo aquí. (En proyectos grandes se generan con OpenAPI.)
 
-export type UnidadMedida = 'KG' | 'G' | 'ML' | 'L' | 'UNID'
+export type UnidadMedida = 'KG' | 'G' | 'ML' | 'L' | 'UNID' | 'M'
 export type TipoProveedor = 'MAYORISTA' | 'SUPERMERCADO'
 export type CategoriaProducto =
   | 'CERVEZAS' | 'VINOS' | 'LICORES' | 'REFRESCOS' | 'CAFES' | 'LACTEOS' | 'CARNES'
@@ -19,8 +19,8 @@ export interface Producto {
   ivaPorcentaje: number
   mermaPorcentaje: number
   categoria: CategoriaProducto
-  /** KG, L o UNID. null hasta que el producto tiene su primer formato, ración o receta. */
-  unidadBase: 'KG' | 'L' | 'UNID' | null
+  /** KG, L, UNID o M. null hasta que el producto tiene su primer formato, ración o receta. */
+  unidadBase: 'KG' | 'L' | 'UNID' | 'M' | null
 }
 
 /** Cantidad en que se sirve un producto: "Caña" 500 ML, "Zurito" 350 ML. */
