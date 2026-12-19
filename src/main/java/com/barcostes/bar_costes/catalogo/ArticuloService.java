@@ -5,7 +5,6 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.barcostes.bar_costes.comun.ConflictoException;
 import com.barcostes.bar_costes.comun.RecursoNoEncontradoException;
 import com.barcostes.bar_costes.comun.ReferenciaInvalidaException;
 
@@ -85,11 +84,10 @@ public class ArticuloService {
     @Transactional
     public void borrar(Integer id) {
         Articulo articulo = buscar(id);
-        long precios = precioRepository.countByArticuloId(id);
-        if (precios > 0) {
-            throw new ConflictoException("No se puede borrar el artículo '" + articulo.getFormato() + "': tiene "
-                    + precios + " precio(s). Bórralos antes.");
-        }
+        // Decidido por Nahuel (2026-12-19): borrar un formato borra también sus precios.
+        // Antes había que borrar los precios uno a uno; el frontend ya avisa en la confirmación.
+        // Todo va en la misma transacción: si algo falla, no se borra nada.
+        precioRepository.deleteByArticuloId(id);
         repository.delete(articulo);
         articulo.getProducto().liberarUnidad(productoRepository.contarUsos(articulo.getProducto().getId()));
     }

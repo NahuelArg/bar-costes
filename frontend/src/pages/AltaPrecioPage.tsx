@@ -110,7 +110,9 @@ export function AltaPrecioPage() {
             ✓ Guardado: {formatearEuros(guardado.importe)} en {guardado.nombreProveedor} ({formatearFecha(guardado.fecha)}).{' '}
             {articuloDeGuardado(guardado, articulos.data) && (
               <Link to={`/comparar/${articuloDeGuardado(guardado, articulos.data)}`}>Ver comparador</Link>
-            )}
+            )}{' · '}
+            {/* ¿Te has equivocado? Se corrige o se borra en el historial de ese formato y proveedor. */}
+            <Link to={`/precios?articulo=${guardado.idArticulo}&proveedor=${guardado.idProveedor}`}>Corregir o borrar</Link>
           </div>
         )}
 

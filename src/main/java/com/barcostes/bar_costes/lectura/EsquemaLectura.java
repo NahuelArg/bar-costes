@@ -42,7 +42,7 @@ final class EsquemaLectura {
                     Map.entry("unidadesPorFormato", entero("Cuántas unidades trae UN formato (1 si es una sola)")),
                     Map.entry("contenidoPorUnidad", numero("Contenido de cada unidad en unidadMedida; 0 si no se sabe")),
                     Map.entry("unidadMedida", Map.of("type", "string",
-                            "enum", List.of("KG", "G", "L", "ML", "UNID", ""),
+                            "enum", List.of("KG", "G", "L", "ML", "UNID", "M", ""),
                             "description", "Unidad de contenidoPorUnidad; cadena vacía si no se sabe")),
                     Map.entry("precioUnitarioSinIva", numero("Precio SIN IVA de UN formato (o de 1 kg si se vende al "
                             + "peso), ya aplicado cualquier descuento de la línea")),

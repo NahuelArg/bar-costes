@@ -76,7 +76,7 @@ public class ClaudeLectorDocumentos implements LectorDocumentos {
               y el precio por kilo.
             - El tamaño suele ir en la descripción: "70CL" son 700 ML, "1,85KG" son 1,85 KG,
               "2550G" son 2550 G, "10 LITROS" son 10 L, "TARRO 18 PINTXO" son 18 UNID de 1,
-              "25U" o "100UD" son unidades.
+              "25U" o "100UD" son unidades, "BOBINA 106MT (6UND)" son 6 unidades de 106 M.
             - Si no aparece el tamaño (p. ej. "MARTINI ROJO"), pon contenidoPorUnidad 0,
               unidadMedida "" y explícalo en dudas. No lo inventes.
 

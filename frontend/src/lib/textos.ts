@@ -14,6 +14,7 @@ export const OPCIONES_UNIDAD: { valor: UnidadMedida; texto: string }[] = [
   { valor: 'L', texto: 'Litros' },
   { valor: 'ML', texto: 'Mililitros' },
   { valor: 'UNID', texto: 'Unidades' },
+  { valor: 'M', texto: 'Metros' },
 ]
 
 /** Abreviatura como en las etiquetas del súper: kg, g, L, ml. */
@@ -23,6 +24,7 @@ const ABREVIATURA: Record<UnidadMedida, string> = {
   L: 'L', // mayúscula para no confundir la "l" con un "1"
   ML: 'ml',
   UNID: 'ud.',
+  M: 'm',
 }
 
 /** "330 ml", "7 kg", "1 unidad", "24 unidades". */
@@ -43,6 +45,8 @@ export function porUnidad(unidadBase: UnidadMedida): string {
       return 'el litro'
     case 'UNID':
       return 'la unidad'
+    case 'M':
+      return 'el metro'
   }
 }
 

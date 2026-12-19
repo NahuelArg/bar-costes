@@ -8,12 +8,14 @@ describe('textos en español', () => {
     expect(cantidadConUnidad(50, 'L')).toBe('50 L')
     expect(cantidadConUnidad(1, 'UNID')).toBe('1 unidad')
     expect(cantidadConUnidad(24, 'UNID')).toBe('24 unidades')
+    expect(cantidadConUnidad(106, 'M')).toBe('106 m')
   })
 
   it('precio por unidad base', () => {
     expect(porUnidad('L')).toBe('el litro')
     expect(porUnidad('KG')).toBe('el kilo')
     expect(porUnidad('UNID')).toBe('la unidad')
+    expect(porUnidad('M')).toBe('el metro')
     expect(tituloPorUnidad('KG')).toBe('Por kilo')
   })
 
