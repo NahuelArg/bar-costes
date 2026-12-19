@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { OpcionesAgrupadas } from './Agrupado'
 
 import { useBorrarArticulo, useCrearArticulo, useEditarArticulo, useProductos } from '../api/hooks'
@@ -125,8 +126,15 @@ export function FormularioArticulo({
       </button>
       {/* type="button" en BotonBorrar: no envía este formulario. */}
       {inicial && (
-        <BotonBorrar id={inicial.id} nombre={`${inicial.nombreProducto} · ${inicial.formato}`}
-          mutacion={borrar} onBorrado={() => onCreado(inicial)} />
+        <>
+          {/* Los precios de este formato se corrigen o borran en su historial. */}
+          <Link className="boton secundario-btn" to={`/precios?articulo=${inicial.id}`}>
+            Ver, corregir o borrar sus precios
+          </Link>
+          <BotonBorrar id={inicial.id} nombre={`${inicial.nombreProducto} · ${inicial.formato}`}
+            aviso="También se borrarán todos sus precios."
+            mutacion={borrar} onBorrado={() => onCreado(inicial)} />
+        </>
       )}
     </form>
   )

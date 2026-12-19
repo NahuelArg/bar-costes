@@ -24,7 +24,17 @@ public interface PrecioRepository extends JpaRepository<Precio, Integer> {
     boolean existsByArticuloIdAndProveedorIdAndFechaAndIdNot(Integer idArticulo, Integer idProveedor,
                                                              LocalDate fecha, Integer id);
 
-    long countByArticuloId(Integer idArticulo);
+    /*
+     * Borrado derivado (derived delete): Spring Data carga los precios y los borra uno a uno
+     * con el EntityManager. Es más lento que un DELETE en bloque, pero mantiene al día la
+     * caché de Hibernate (contexto de persistencia). Con un DELETE en bloque, un precio ya
+     * cargado seguiría "vivo" en memoria apuntando a un artículo borrado y el flush fallaría.
+     * Para los pocos precios de un formato, la diferencia de rendimiento no importa.
+     */
+    void deleteByArticuloId(Integer idArticulo);
+
+    /** Los precios de todos los formatos de un producto (para borrar el producto entero). */
+    void deleteByArticuloProductoId(Integer idProducto);
 
     /** Precio ya apuntado para ese artículo, proveedor y día (para actualizarlo en vez de duplicarlo). */
     java.util.Optional<Precio> findByArticuloIdAndProveedorIdAndFecha(Integer idArticulo, Integer idProveedor,

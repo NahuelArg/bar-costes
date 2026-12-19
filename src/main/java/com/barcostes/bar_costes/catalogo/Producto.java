@@ -43,7 +43,7 @@ public class Producto {
     @Column(name = "categoria", nullable = false, length = 30)
     private CategoriaProducto categoria = CategoriaProducto.OTROS;
 
-    // Unidad en la que se cuenta y se compra el producto: KG, L o UNID (ver V6).
+    // Unidad en la que se cuenta y se compra el producto: KG, L, UNID o M (ver V6 y V8).
     // null = todavía no tiene artículos, raciones ni ingredientes; la fija el primero.
     @Enumerated(EnumType.STRING)
     @Column(name = "unidad_base", length = 4)
@@ -84,7 +84,7 @@ public class Producto {
         return categoria;
     }
 
-    /** KG, L o UNID; vacío si el producto aún no se ha usado en ningún artículo, ración o receta. */
+    /** KG, L, UNID o M; vacío si el producto aún no se ha usado en ningún artículo, ración o receta. */
     public Optional<UnidadMedida> getUnidadBase(){
         return Optional.ofNullable(unidadBase);
     }

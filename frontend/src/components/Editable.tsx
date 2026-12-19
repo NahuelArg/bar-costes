@@ -48,11 +48,14 @@ export function BotonBorrar({
   nombre,
   mutacion,
   onBorrado,
+  aviso,
 }: {
   id: number
   nombre: string
   mutacion: UseMutationResult<void, Error, number>
   onBorrado?: () => void
+  /** Qué más se borra con él, para que la confirmación no sorprenda. */
+  aviso?: string
 }) {
   return (
     <>
@@ -62,7 +65,7 @@ export function BotonBorrar({
         className="boton peligro"
         disabled={mutacion.isPending}
         onClick={() => {
-          if (window.confirm(`¿Borrar «${nombre}»? No se puede deshacer.`)) {
+          if (window.confirm(`¿Borrar «${nombre}»?${aviso ? ` ${aviso}` : ''} No se puede deshacer.`)) {
             mutacion.mutate(id, { onSuccess: onBorrado })
           }
         }}
