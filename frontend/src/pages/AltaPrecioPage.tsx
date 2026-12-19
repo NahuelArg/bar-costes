@@ -183,8 +183,16 @@ export function AltaPrecioPage() {
                   en este formato, créalo con el botón de abajo.
                 </p>
               )}
+              {idProductoFiltro !== undefined && articulosFiltrados.length > 0 && (
+                <p className="secundario" style={{ margin: 0 }}>
+                  ¿Lo has comprado en otro formato (p. ej. pack de 4 en vez de 6)? Créalo abajo:
+                  la app compara todos los formatos por kilo, litro, unidad o metro.
+                </p>
+              )}
               <button type="button" className="boton secundario-btn" onClick={() => setCreandoArticulo(true)}>
-                ＋ Es nuevo: crear formato de compra
+                {idProductoFiltro !== undefined && articulosFiltrados.length > 0
+                  ? '＋ Otro formato de este producto'
+                  : '＋ Es nuevo: crear formato de compra'}
               </button>
             </>
           )}

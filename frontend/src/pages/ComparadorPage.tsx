@@ -121,7 +121,7 @@ function Ofertas({ idProducto }: { idProducto: number }) {
 
         {datos && datos.filas.length > 0 && (
         <Bloque numero={1} titulo="¿Dónde es más barato?"
-          ayuda="De más barato a más caro, por kilo, litro o unidad. El más barato va en verde.">
+          ayuda="De más barato a más caro, por kilo, litro, unidad o metro. El más barato va en verde.">
         {[...grupos.entries()].map(([unidad, filas]) => (
           <section key={unidad} aria-label={tituloPorUnidad(unidad as FilaComparador['unidadBase'])}>
             {grupos.size > 1 && <h2 className="titulo-grupo">{tituloPorUnidad(unidad as FilaComparador['unidadBase'])}</h2>}
@@ -136,9 +136,16 @@ function Ofertas({ idProducto }: { idProducto: number }) {
         ))}
 
         {datos && datos.filas.length > 0 && (
-          <p className="secundario">
-            Todos los precios llevan el IVA incluido. Actualizado a {formatearFecha(datos.fechaReferencia)}.
-          </p>
+          <>
+            {/* "+ Precio" de cada tarjeta repite ESE formato y proveedor. Para comparar hace
+                falta poder meter otro proveedor u otro formato (pack de 4 vs pack de 6). */}
+            <Link className="boton" to={`/precio?producto=${datos.idProducto}`}>
+              ＋ Otro proveedor u otro formato
+            </Link>
+            <p className="secundario">
+              Todos los precios llevan el IVA incluido. Actualizado a {formatearFecha(datos.fechaReferencia)}.
+            </p>
+          </>
         )}
         </Bloque>
         )}
