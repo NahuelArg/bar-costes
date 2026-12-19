@@ -2,6 +2,7 @@ package com.barcostes.bar_costes.compras;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -61,14 +62,15 @@ class AlbaranApiIntegrationTest {
 
     private final String sufijo = " " + UUID.randomUUID().toString().substring(0, 8);
     private int proveedor;
+    private int productoCerveza;
     private int cerveza;
     private int ginebra;
 
     @BeforeEach
     void catalogo() throws Exception {
         proveedor = crear("/api/proveedores", "{\"nombre\": \"Makro" + sufijo + "\", \"tipo\": \"MAYORISTA\"}");
-        int pCerveza = crear("/api/productos", "{\"nombre\": \"Cerveza" + sufijo + "\", \"idTipoIva\": 3}");
-        cerveza = crear("/api/articulos", articulo(pCerveza, "Caja", 24, "330", "ML"));
+        productoCerveza = crear("/api/productos", "{\"nombre\": \"Cerveza" + sufijo + "\", \"idTipoIva\": 3}");
+        cerveza = crear("/api/articulos", articulo(productoCerveza, "Caja", 24, "330", "ML"));
         int pGinebra = crear("/api/productos", "{\"nombre\": \"Ginebra" + sufijo + "\", \"idTipoIva\": 3}");
         ginebra = crear("/api/articulos", articulo(pGinebra, "Botella", 1, "700", "ML"));
         proveedorQueLee.set(proveedor);
@@ -191,6 +193,19 @@ class AlbaranApiIntegrationTest {
     void elMismoDocumentoDelMismoProveedorNoSeCargaDosVeces() throws Exception {
         json(put("/api/albaranes/" + subir()), conNumero("A-1")).andExpect(status().isOk());
         json(put("/api/albaranes/" + subir()), conNumero("A-1")).andExpect(status().isConflict());
+    }
+
+    @Test
+    void unFormatoQueApareceEnUnAlbaranNoSeBorra() throws Exception {
+        subir();   // la línea 1 usa el formato de cerveza
+        mvc.perform(delete("/api/articulos/" + cerveza))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("historial de compras")));
+        mvc.perform(delete("/api/productos/" + productoCerveza))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("albarán")));
+        // La ginebra no está en ningún albarán: se borra como antes
+        mvc.perform(delete("/api/articulos/" + ginebra)).andExpect(status().isNoContent());
     }
 
     @Test
