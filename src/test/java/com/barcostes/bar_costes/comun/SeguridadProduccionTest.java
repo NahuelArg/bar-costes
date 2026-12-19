@@ -29,7 +29,9 @@ import org.springframework.transaction.annotation.Transactional;
         "app.acceso.usuario=encargado",
         "app.acceso.contrasena=contrasena-de-prueba",
         "app.acceso.clave-recordar=clave-de-prueba-de-al-menos-32-caracteres",
-        "server.servlet.session.cookie.secure=false" })
+        "server.servlet.session.cookie.secure=false",
+        // La misma BD de local y CI; en Render llega por DB_HOST, DB_PORT... (render.yaml).
+        "DB_HOST=localhost", "DB_PORT=5433", "DB_NAME=bar_costes", "DB_USER=postgres", "DB_PASSWORD=dev" })
 @ActiveProfiles("prod")
 @AutoConfigureMockMvc
 @Transactional

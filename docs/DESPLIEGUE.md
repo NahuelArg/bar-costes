@@ -16,10 +16,11 @@ con una migración nueva (Flyway comprueba el checksum de las aplicadas y no arr
 
 ## Variables de entorno del servicio
 
+Todo está descrito en `render.yaml` (Blueprint): base de datos, servicio y variables.
+
 | Variable | Para qué |
 |---|---|
-| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://<host interno>:5432/<bd>` |
-| `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD` | credenciales de la BD |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | conexión a la BD (las rellena Render desde `render.yaml`) |
 | `APP_USUARIO` / `APP_CONTRASENA` | usuario y contraseña para entrar en la app |
 | `APP_CLAVE_RECORDAR` | secreto (32+ caracteres) para la cookie "recuérdame" (30 días) |
 | `ANTHROPIC_API_KEY` | opcional: lectura de tickets con IA |
