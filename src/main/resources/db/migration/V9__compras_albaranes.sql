@@ -1,4 +1,4 @@
--- V8: compras. Un albarán (o ticket) con sus líneas.
+-- V9: compras. Un albarán (o ticket) con sus líneas.
 --
 -- Ciclo de vida:  BORRADOR_IA --confirmar--> CONFIRMADO
 --                      \--anular--> ANULADO

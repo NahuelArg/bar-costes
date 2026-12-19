@@ -1,6 +1,6 @@
 package com.barcostes.bar_costes.compras.domain.model;
 
-/** Ciclo de vida de un albarán. Ver V8__compras_albaranes.sql. */
+/** Ciclo de vida de un albarán. Ver V9__compras_albaranes.sql. */
 public enum EstadoAlbaran {
     /** Leído por la IA, pendiente de revisar. No cuenta para costes ni inventario. */
     BORRADOR_IA,

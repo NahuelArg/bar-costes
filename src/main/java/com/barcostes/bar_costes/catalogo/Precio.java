@@ -55,7 +55,7 @@ public class Precio {
     @Column(name = "importe", nullable = false, precision = 12, scale = 4)
     private BigDecimal importe;
 
-    // Línea de albarán de la que sale este precio (V8). null = alta manual.
+    // Línea de albarán de la que sale este precio (V9). null = alta manual.
     // Solo el id: catalogo no depende del módulo compras.
     @Column(name = "id_albaran_linea")
     private Integer idAlbaranLinea;
