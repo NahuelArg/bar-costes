@@ -55,6 +55,11 @@ public class Precio {
     @Column(name = "importe", nullable = false, precision = 12, scale = 4)
     private BigDecimal importe;
 
+    // Línea de albarán de la que sale este precio (V9). null = alta manual.
+    // Solo el id: catalogo no depende del módulo compras.
+    @Column(name = "id_albaran_linea")
+    private Integer idAlbaranLinea;
+
     protected Precio() {
     }
 
@@ -72,7 +77,13 @@ public class Precio {
         this.importe = importe;
     }
 
+    /** Apunta de qué línea de albarán sale el importe (trazabilidad). */
+    public void vincularALineaAlbaran(Integer idAlbaranLinea) {
+        this.idAlbaranLinea = idAlbaranLinea;
+    }
+
     public Integer getId() { return id; }
+    public Integer getIdAlbaranLinea() { return idAlbaranLinea; }
     public Articulo getArticulo() { return articulo; }
     public Proveedor getProveedor() { return proveedor; }
     public LocalDate getFecha() { return fecha; }

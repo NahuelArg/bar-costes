@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.barcostes.bar_costes.comun.ConflictoException;
 import com.barcostes.bar_costes.comun.RecursoNoEncontradoException;
 import com.barcostes.bar_costes.comun.ReferenciaInvalidaException;
 
@@ -84,6 +85,13 @@ public class ArticuloService {
     @Transactional
     public void borrar(Integer id) {
         Articulo articulo = buscar(id);
+        // Los albaranes son el historial de lo comprado (y el inventario lo suma): no se
+        // borran en cascada. Si el formato aparece en alguno, 409 con el motivo.
+        long lineas = repository.contarLineasAlbaran(id);
+        if (lineas > 0) {
+            throw new ConflictoException("No se puede borrar el formato '" + articulo.getFormato()
+                    + "': aparece en " + lineas + " línea(s) de albarán, que son el historial de compras.");
+        }
         // Decidido por Nahuel (2026-12-19): borrar un formato borra también sus precios.
         // Antes había que borrar los precios uno a uno; el frontend ya avisa en la confirmación.
         // Todo va en la misma transacción: si algo falla, no se borra nada.

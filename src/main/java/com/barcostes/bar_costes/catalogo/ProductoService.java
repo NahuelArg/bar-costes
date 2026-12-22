@@ -103,6 +103,11 @@ public class ProductoService {
             throw new ConflictoException("No se puede borrar '" + producto.getNombre()
                     + "': se usa en alguna receta. Quítalo antes de la receta.");
         }
+        // Lo mismo con el historial de compras: un formato que está en un albarán no se borra.
+        if (repository.seUsaEnAlbaranes(id)) {
+            throw new ConflictoException("No se puede borrar '" + producto.getNombre()
+                    + "': aparece en algún albarán, que es el historial de compras.");
+        }
         // Decidido por Nahuel (2026-12-19): borrar un producto borra también sus formatos de
         // compra y los precios de esos formatos (antes había que ir de abajo arriba a mano).
         // Lo que NO se borra solo es una receta: eso sigue dando 409 (comprobado arriba).
