@@ -31,4 +31,11 @@ public interface ProductoRepository extends JpaRepository<Producto, Integer> {
                  + (select count(*) from ingrediente where id_producto = :idProducto)
             """, nativeQuery = true)
     long contarUsos(@Param("idProducto") Integer idProducto);
+
+    /** ¿Algún formato del producto aparece en un albarán? Nativa por el mismo motivo. */
+    @Query(value = """
+            select exists (select 1 from albaran_linea l join articulo a on a.id_articulo = l.id_articulo
+                           where a.id_producto = :idProducto)
+            """, nativeQuery = true)
+    boolean seUsaEnAlbaranes(@Param("idProducto") Integer idProducto);
 }

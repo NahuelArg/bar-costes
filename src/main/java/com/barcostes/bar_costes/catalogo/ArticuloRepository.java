@@ -36,4 +36,12 @@ public interface ArticuloRepository extends JpaRepository<Articulo, Integer> {
 
     /** Borra los formatos de un producto (sus precios se borran antes). Ver PrecioRepository. */
     void deleteByProductoId(Integer idProducto);
+
+    /*
+     * Líneas de albarán que usan este formato. SQL nativo sobre la tabla del módulo compras
+     * (como ProductoRepository.seUsaEnRecetas): catalogo no depende del paquete compras.
+     */
+    @org.springframework.data.jpa.repository.Query(
+            value = "select count(*) from albaran_linea where id_articulo = :idArticulo", nativeQuery = true)
+    long contarLineasAlbaran(@org.springframework.data.repository.query.Param("idArticulo") Integer idArticulo);
 }

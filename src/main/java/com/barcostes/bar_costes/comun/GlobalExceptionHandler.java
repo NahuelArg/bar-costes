@@ -135,6 +135,32 @@ public class GlobalExceptionHandler {
         return problema(HttpStatus.CONFLICT, "Conflicto", ex.getMessage());
     }
 
+    /** Se rompe una regla del dominio, p. ej. confirmar un albarán ya confirmado. */
+    @ExceptionHandler(com.barcostes.bar_costes.shared.domain.ReglaDeNegocioException.class)
+    public ProblemDetail reglaDeNegocio(com.barcostes.bar_costes.shared.domain.ReglaDeNegocioException ex) {
+        return problema(HttpStatus.CONFLICT, "Operación no permitida", ex.getMessage());
+    }
+
+    /** Falta algo para confirmar el albarán: 422 con TODOS los problemas, para enseñarlos de una vez. */
+    @ExceptionHandler(com.barcostes.bar_costes.compras.domain.model.AlbaranIncompletoException.class)
+    public ProblemDetail albaranIncompleto(com.barcostes.bar_costes.compras.domain.model.AlbaranIncompletoException ex) {
+        ProblemDetail pd = problema(HttpStatus.UNPROCESSABLE_CONTENT, "Albarán incompleto", ex.getMessage());
+        pd.setProperty("problemas", ex.getProblemas());
+        return pd;
+    }
+
+    /**
+     * Optimistic locking: otra pantalla (u otra petición a la vez) guardó antes.
+     * Lo lanza el caso de uso al comparar versiones, o Hibernate si el UPDATE
+     * "... AND version = ?" no encuentra la fila.
+     */
+    @ExceptionHandler({com.barcostes.bar_costes.compras.application.AlbaranModificadoException.class,
+            org.springframework.orm.ObjectOptimisticLockingFailureException.class})
+    public ProblemDetail concurrencia(RuntimeException ex) {
+        return problema(HttpStatus.CONFLICT, "Modificado por otra pantalla",
+                "Este registro ha cambiado desde que lo abriste. Recárgalo para ver la última versión.");
+    }
+
     /**
      * Red de seguridad: si una restricción de la base de datos salta igualmente
      * (p. ej. dos peticiones simultáneas pasan la comprobación previa de duplicado),

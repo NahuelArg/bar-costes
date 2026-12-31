@@ -4,7 +4,7 @@ name: CI
 
 on:
   push:
-    branches: [main, claude/sharp-cray-kfcy4o]
+    branches: [master, claude/sharp-cray-kfcy4o]
   pull_request:
 
 # Si llega un push nuevo al mismo PR, se cancela la ejecución anterior.
