@@ -10,9 +10,12 @@ import type {
 } from '../api/types'
 import { Ayuda } from '../components/Ayuda'
 import { Cabecera, Campo, Chips, MensajeError } from '../components/ui'
+import { ES_DEMO } from '../config'
 import { describirFormato, hoyISO, parsearDecimal, parsearImporte } from '../lib/formato'
 import { prepararArchivo } from '../lib/imagen'
 import { CATEGORIAS, OPCIONES_UNIDAD } from '../lib/textos'
+
+const TICKET_EJEMPLO = '/ticket-ejemplo.png' // lo añade demo/Dockerfile; no existe en la app del bar
 
 /**
  * Leer un ticket o factura con IA, en 3 pasos:
@@ -41,6 +44,12 @@ export function LeerTicketPage() {
     }
   }
 
+  /** Demo: en vez de subir una foto propia, se lee siempre el ticket de ejemplo. */
+  async function leerEjemplo() {
+    const respuesta = await fetch(TICKET_EJEMPLO)
+    await alElegirArchivo(new File([await respuesta.blob()], 'ticket-ejemplo.png', { type: 'image/png' }))
+  }
+
   function empezarDeNuevo() {
     setLectura(undefined)
     setResultado(undefined)
@@ -57,6 +66,19 @@ export function LeerTicketPage() {
           <Resultado resultado={resultado} onOtro={empezarDeNuevo} />
         ) : lectura ? (
           <Revision lectura={lectura} onGuardado={setResultado} onCancelar={empezarDeNuevo} />
+        ) : ES_DEMO ? (
+          <>
+            <Ayuda>
+              En la demo la lectura está <strong>simulada</strong>: siempre se lee este ticket
+              inventado, sin llamar a la IA. En la app real se hace una foto y la lee Claude. La
+              revisión de después es la de verdad.
+            </Ayuda>
+            <button type="button" className="boton" disabled={ocupado} onClick={leerEjemplo}>
+              {ocupado ? 'Leyendo el documento…' : '📷 Leer el ticket de ejemplo'}
+            </button>
+            <MensajeError error={leer.error} />
+            <img className="ticket-ejemplo" src={TICKET_EJEMPLO} alt="Ticket de ejemplo de Distribuciones Ejemplo con cinco productos" />
+          </>
         ) : (
           <>
             <Ayuda>

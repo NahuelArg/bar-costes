@@ -2,6 +2,13 @@
 
 > Full-stack web app that turns supplier invoices into **cost per pint, per tapa and per plate** for a small bar in Spain. Built with **Java 25 / Spring Boot 4**, **PostgreSQL**, **React 19 + TypeScript**, and the **Claude API** to read invoice photos.
 
+**Try it:** the demo runs with made-up data in a single container, no accounts or API keys needed.
+
+```bash
+docker build -f demo/Dockerfile -t bar-costes-demo .
+docker run --rm -p 8080:8080 bar-costes-demo    # open http://localhost:8080/demo
+```
+
 🇪🇸 *Documentación en español para el equipo: [docs/GUIA_EQUIPO.md](docs/GUIA_EQUIPO.md)*
 
 <p align="center">
@@ -9,6 +16,7 @@
   <img src="docs/capturas/revision-ticket-movil.png" width="230" alt="Reviewing an invoice read by AI">
   <img src="docs/capturas/comparador-raciones-movil.png" width="230" alt="Supplier comparison and cost per serving">
 </p>
+<p align="center"><em>Screenshots from the demo: all suppliers and prices are made up.</em></p>
 
 ## The problem
 
@@ -26,8 +34,9 @@ They are not tech-savvy, so the app had to work **on a phone, with big buttons a
 |---|---|
 | 📷 **Read invoices with AI** | Photo or PDF → Claude extracts supplier, date and every line (size, net price, VAT). A **mandatory human review** screen comes before anything is saved. |
 | ⚖️ **Supplier comparison** | Current price of each product at each supplier, normalized to **€/kg, €/L or €/unit**, cheapest highlighted, stale prices flagged. |
-| 🍺 **Servings & waste** | Define servings (pint 50 cl, small glass 35 cl) and estimated waste %. *Example: a 50 L keg at 8 % waste → 92 pints at €1.20 each.* |
-| 🍢 **Recipe costing** | Ingredients → cost per dish using the cheapest current price, suggested menu price for a target food-cost %, and margin. |
+| 🍺 **Servings & waste** | Define servings (pint 50 cl, small glass 25 cl) and estimated waste %. *Example: a 50 L keg bought for €112 at 8 % waste → 92 pints at €1.22 each.* |
+| 🍢 **Recipe costing** | Ingredients → cost per dish using the last price paid and each ingredient's waste, suggested menu price for a target food-cost %, and margin. |
+| 🧾 **Purchases** *(API only, screens next)* | Each delivery note is stored as an AI draft, corrected by a person and then confirmed. Confirmed notes can't be edited, and confirming updates the price history in the same transaction. |
 | 📦 **Catalog** | Full CRUD for products, suppliers, purchase formats, prices and servings, grouped by category. |
 
 <p align="center">
@@ -36,9 +45,10 @@ They are not tech-savvy, so the app had to work **on a phone, with big buttons a
 
 ## Tech stack
 
-**Backend:** Java 25 · Spring Boot 4.1 (Web MVC, Data JPA, Validation) · Hibernate · PostgreSQL 16 · Flyway · Anthropic Java SDK
+**Backend:** Java 25 · Spring Boot 4.1 (Web MVC, Data JPA, Validation, Security) · Hibernate · PostgreSQL 16 · Flyway · Anthropic Java SDK
 **Frontend:** React 19 · TypeScript · Vite · TanStack Query · React Router
-**Testing:** JUnit 5 · AssertJ · MockMvc (integration) · Vitest · Playwright (manual end-to-end checks)
+**Testing:** JUnit 5 · AssertJ · MockMvc (integration, against real PostgreSQL) · Vitest · Playwright (manual end-to-end checks)
+**Delivery:** GitHub Actions (tests and build on every PR) · Docker · Render
 
 ## Engineering highlights
 
@@ -46,11 +56,13 @@ Things I'd like to talk about in an interview:
 
 - **Money done right.** All amounts are `BigDecimal`, 4 decimals internally and 2 for display, `HALF_UP`, rounded **once** at the end of each calculation. Removing VAT uses 10 intermediate decimals so a €0.60 item doesn't drift to €0.61 on the round trip — there's a test for that.
 - **Ports & adapters for the AI.** Business code depends on a `LectorDocumentos` interface; Claude is just one adapter. Integration tests swap in a fake reader: **fast, free, deterministic, offline**.
+- **Hexagonal purchases module.** `compras` has a plain-Java domain (no Spring or JPA annotations) with the delivery-note lifecycle, use cases around it, and adapters for web, persistence and AI.
 - **Never trust the model blindly.** Claude returns **structured output** (JSON Schema), but every id it suggests is validated against the database, and VAT arithmetic is done in Java, not by the model. Nothing is persisted without a person confirming it.
 - **Consistent error contract.** A global `@RestControllerAdvice` returns **RFC 9457 Problem Details** with per-field errors. `400` vs `404` vs `409` vs `422` vs `503` are used deliberately (e.g. *"supplier has 3 prices, delete them first"* → `409`). No stack traces ever leak.
-- **Data integrity in depth.** Bean Validation mirrors DB `CHECK`/`UNIQUE` constraints for clear messages, and the database remains the final guard — including a race-condition test (10 concurrent duplicate requests → exactly one `201`, nine `409`).
-- **Safe schema evolution.** 5 Flyway migrations, never edited after being applied; additive changes with defaults so existing data and older clients keep working.
-- **Security basics.** Ownership checks on nested resources (no IDOR), secrets only via environment variables, invoice images never stored.
+- **Data integrity in depth.** Bean Validation mirrors DB `CHECK`/`UNIQUE` constraints for clear messages, and the database remains the final guard. Two people editing the same delivery note are handled with optimistic locking: the second save gets a `409` instead of overwriting the first, and there's a test for it.
+- **Safe schema evolution.** 9 Flyway migrations, never edited after being applied; additive changes with defaults so existing data and older clients keep working.
+- **Security.** The deployed app requires login (Spring Security, BCrypt, CSRF tokens, remember-me cookie) and refuses to start if its credentials are missing. Ownership checks on nested resources (no IDOR), secrets only via environment variables, invoice images never stored.
+- **A demo that can't touch real data.** The public demo is a separate image with its own PostgreSQL inside. The nightly reset checks the database name before deleting anything, and a fake AI adapter means visitors never spend API credit.
 - **Mobile-first UX for non-technical users.** 52 px touch targets, no horizontal scroll at 360 px (verified with Playwright), numbered steps, buttons that say *what's missing* instead of just being disabled, desktop sidebar layout ≥ 1000 px.
 
 ## Architecture
@@ -61,12 +73,16 @@ flowchart LR
     C --> S[Services<br/>business rules]
     S --> R[JPA repositories]
     R --> DB[(PostgreSQL<br/>Flyway)]
+    C --> AP[Purchases<br/>use cases + pure domain]
+    AP --> R
+    AP --> P
     S --> P{{LectorDocumentos<br/>port}}
     P --> A[Claude adapter<br/>Anthropic SDK]
     A --> API[(Claude API)]
+    P -.demo.-> F[Sample adapter]
 ```
 
-Packages are organized **by feature**: `catalogo` (products, suppliers, formats, prices), `costes` (calculator, comparison), `elaboracion` (recipes), `lectura` (AI invoice reading), `comun` (errors, clock).
+Packages are organized **by feature**: `catalogo` (products, suppliers, formats, prices), `costes` (calculator, comparison), `elaboracion` (recipes), `lectura` (AI invoice reading), `compras` (delivery notes, hexagonal), `demo` (sample data, only in the demo image), `comun` (errors, security, clock).
 
 ## Running it locally
 
@@ -80,7 +96,7 @@ cd frontend && npm ci && npm run dev   # frontend on :5173
 Optional, for invoice reading: set `ANTHROPIC_API_KEY` as an environment variable (never in code).
 
 ```bash
-./mvnw test                       # 68 backend tests (needs PostgreSQL running)
+./mvnw test                       # 120 backend tests (needs PostgreSQL running)
 cd frontend && npm test           # 25 frontend tests
 ```
 
@@ -88,8 +104,15 @@ Full setup, API reference and conventions: **[docs/GUIA_EQUIPO.md](docs/GUIA_EQU
 
 ## Status & roadmap
 
-Working MVP used with real invoices. Next steps: authentication (Spring Security), deployment as a single JAR, automated DB backups, Testcontainers for isolated tests, CI with GitHub Actions.
+In use at the bar since December 2026, deployed on Render from `master`.
+
+Next steps:
+
+1. Screens for the purchases module.
+2. Weekly stock counts: `real consumption = opening stock + purchases − closing count`. Comparing that with recorded sales shows how much was lost or never rung up.
+3. Partial till sales, and real vs. theoretical margin.
+4. Automated database backups, and Testcontainers for isolated tests.
 
 ---
 
-*Developer: [your name] · [LinkedIn] · [email]*
+*Developed by [Nahuel](https://github.com/NahuelArg), with Claude as a coding assistant.*

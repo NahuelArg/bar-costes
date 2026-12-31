@@ -5,6 +5,8 @@
 //  2. Traducir las respuestas de error del backend (formato ProblemDetail, RFC 9457)
 //     a una excepción tipada (ApiError) que los componentes saben mostrar.
 
+import { ES_DEMO } from '../config'
+
 /** Un error de un campo concreto, tal y como lo envía GlobalExceptionHandler. */
 export interface ErrorCampo {
   campo: string
@@ -72,7 +74,7 @@ async function peticion<T>(url: string, init?: RequestInit): Promise<T> {
 
   // 401 = la sesión ha caducado (solo pasa en producción): a la página de login.
   if (respuesta.status === 401) {
-    window.location.assign('/login')
+    window.location.assign(ES_DEMO ? '/demo' : '/login')
     throw new ApiError(401, 'Tienes que iniciar sesión de nuevo.')
   }
 

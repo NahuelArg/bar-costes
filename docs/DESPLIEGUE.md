@@ -32,3 +32,26 @@ la app no arranca (mejor eso que quedar abierta a internet).
 
 Sin el perfil `prod` la seguridad está desactivada, como antes: `mvnw spring-boot:run`
 y `npm run dev` funcionan igual.
+
+## La demo para reclutadores
+
+Es **otro servicio** de Render, con su propia imagen (`demo/Dockerfile`) y PostgreSQL dentro del
+mismo contenedor. No comparte nada con la app del bar: ni base de datos, ni contraseña, ni clave de IA.
+
+| | App del bar | Demo |
+|---|---|---|
+| Perfil de Spring | `prod` | `prod,demo` |
+| Blueprint | `render.yaml` | `demo/render.yaml` |
+| Datos | los reales | inventados (`src/main/resources/demo/datos-demo.sql`) |
+| Usuario | variables de entorno | `demo` / `demo-bar-costes` (público) |
+| Leer tickets | API de Claude | siempre el ticket de ejemplo, sin coste |
+
+- El enlace para compartir es `/demo`: explica qué es y entra con un botón.
+- Los datos se reinician en cada arranque y todas las noches a las 5:00.
+- Fusionar en `master` **no** crea la demo: hay que darla de alta una vez en Render.
+- Probarla en tu PC, desde la raíz del proyecto:
+
+```bash
+docker build -f demo/Dockerfile -t bar-costes-demo .
+docker run --rm -p 8080:8080 bar-costes-demo    # http://localhost:8080/demo
+```
