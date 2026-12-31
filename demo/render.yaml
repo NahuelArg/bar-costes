@@ -1,0 +1,14 @@
+# Render Blueprint de la DEMO, separado del de la app del bar (render.yaml en la raíz).
+# Fusionar este archivo NO crea nada: hay que crear el Blueprint a mano en Render e indicar
+# la ruta demo/render.yaml. Sin base de datos ni secretos: todo va dentro de la imagen.
+services:
+  - type: web
+    name: bar-costes-demo
+    runtime: docker
+    dockerfilePath: ./Dockerfile.demo
+    dockerContext: .
+    plan: starter            # con "free" funciona, pero se duerme y tarda en despertar
+    region: frankfurt
+    branch: master
+    autoDeploy: true
+    healthCheckPath: /salud

@@ -1,5 +1,7 @@
 import { NavLink, Outlet } from 'react-router'
 
+import { ES_DEMO } from '../config'
+
 /**
  * Estructura común a todas las pantallas: el contenido de la ruta activa
  * (<Outlet />) y la barra de navegación inferior.
@@ -11,6 +13,11 @@ import { NavLink, Outlet } from 'react-router'
 export function Layout() {
   return (
     <div className="app">
+      {ES_DEMO && (
+        <p className="aviso-demo">
+          <strong>Demo</strong> · Datos inventados. Toca lo que quieras: se reinician cada noche.
+        </p>
+      )}
       <Outlet />
       <nav className="nav-inferior" aria-label="Navegación principal">
         <NavLink to="/inicio">

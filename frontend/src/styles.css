@@ -89,6 +89,25 @@ h1, h2, h3, p, span, strong, label, button {
   padding-bottom: calc(var(--alto-nav) + env(safe-area-inset-bottom) + var(--espacio));
 }
 
+/* Solo en la copia pública de demostración (ver ES_DEMO). */
+.aviso-demo {
+  margin: 0;
+  padding: 8px var(--espacio);
+  text-align: center;
+  font-size: 0.875rem;
+  background: var(--color-aviso);
+  color: var(--color-aviso-texto);
+}
+
+.ticket-ejemplo {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
 .cabecera {
   position: sticky; /* se queda arriba al hacer scroll */
   top: 0;

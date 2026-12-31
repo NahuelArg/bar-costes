@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import com.anthropic.client.AnthropicClient;
@@ -42,8 +43,11 @@ import tools.jackson.databind.json.JsonMapper;
  *  - "fallbacks": si el modelo rechazara la petición (caso muy raro con facturas), la
  *    API reintenta sola con un modelo de respaldo. Necesita el endpoint beta.
  *  - La clave de API se lee de la variable de entorno ANTHROPIC_API_KEY, nunca del código.
+ *
+ * No existe en el perfil demo: allí lo sustituye LectorDocumentosDemo, que no gasta saldo.
  */
 @Component
+@Profile("!demo")
 public class ClaudeLectorDocumentos implements LectorDocumentos {
 
     private static final Logger log = LoggerFactory.getLogger(ClaudeLectorDocumentos.class);
