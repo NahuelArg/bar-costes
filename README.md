@@ -2,7 +2,9 @@
 
 > Full-stack web app that turns supplier invoices into **cost per pint, per tapa and per plate** for a small bar in Spain. Built with **Java 25 / Spring Boot 4**, **PostgreSQL**, **React 19 + TypeScript**, and the **Claude API** to read invoice photos.
 
-**Try it:** the demo runs with made-up data in a single container, no accounts or API keys needed.
+**▶ [Live demo](https://bar-costes-786813512383.europe-west1.run.app/demo)** · one click to enter, all data is made up. If nobody has visited for a while, the first load can take 10–25 seconds.
+
+Or run it yourself, no accounts or API keys needed:
 
 ```bash
 docker build -f Dockerfile.demo -t bar-costes-demo .

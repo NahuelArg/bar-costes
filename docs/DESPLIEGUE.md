@@ -46,7 +46,7 @@ mismo contenedor. No comparte nada con la app del bar: ni base de datos, ni cont
 | Usuario | variables de entorno | `demo` / `demo-bar-costes` (público) |
 | Leer tickets | API de Claude | siempre el ticket de ejemplo, sin coste |
 
-- El enlace para compartir es `/demo`: explica qué es y entra con un botón.
+- El enlace para compartir es <https://bar-costes-786813512383.europe-west1.run.app/demo>: explica qué es y entra con un botón.
 - Los datos se reinician en cada arranque y todas las noches a las 5:00. Cloud Run la apaga sin visitas, y al volver arranca limpia.
 - Fusionar en `master` **no** crea la demo: hay que darla de alta una vez en Cloud Run
   (sin variables de entorno). `demo/render.yaml` queda como alternativa si algún día se pasa a Render.
