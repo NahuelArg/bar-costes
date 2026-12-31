@@ -1,7 +1,8 @@
 # Imagen de la DEMO pública: la misma app con datos inventados y su PostgreSQL dentro.
-# La app del bar NO usa este archivo (usa el Dockerfile de la raíz).
+# La app del bar NO usa este archivo: usa Dockerfile.
+# Está en la raíz porque Cloud Run toma como contexto la carpeta del Dockerfile.
 #
-#   docker build -f demo/Dockerfile -t bar-costes-demo .
+#   docker build -f Dockerfile.demo -t bar-costes-demo .
 #   docker run --rm -p 8080:8080 bar-costes-demo      ->  http://localhost:8080/demo
 #
 # Base de datos dentro del contenedor: no se haría en producción (se pierde al reiniciar),

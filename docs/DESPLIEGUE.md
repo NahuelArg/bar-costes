@@ -35,23 +35,24 @@ y `npm run dev` funcionan igual.
 
 ## La demo para reclutadores
 
-Es **otro servicio** de Render, con su propia imagen (`demo/Dockerfile`) y PostgreSQL dentro del
+Se publica en **Google Cloud Run**, no en Render, con su propia imagen (`Dockerfile.demo`) y PostgreSQL dentro del
 mismo contenedor. No comparte nada con la app del bar: ni base de datos, ni contraseña, ni clave de IA.
 
 | | App del bar | Demo |
 |---|---|---|
 | Perfil de Spring | `prod` | `prod,demo` |
-| Blueprint | `render.yaml` | `demo/render.yaml` |
+| Dónde | Render (`render.yaml`) | Cloud Run: 1 GiB, 2 CPU, de 0 a 1 instancias |
 | Datos | los reales | inventados (`src/main/resources/demo/datos-demo.sql`) |
 | Usuario | variables de entorno | `demo` / `demo-bar-costes` (público) |
 | Leer tickets | API de Claude | siempre el ticket de ejemplo, sin coste |
 
 - El enlace para compartir es `/demo`: explica qué es y entra con un botón.
-- Los datos se reinician en cada arranque y todas las noches a las 5:00.
-- Fusionar en `master` **no** crea la demo: hay que darla de alta una vez en Render.
+- Los datos se reinician en cada arranque y todas las noches a las 5:00. Cloud Run la apaga sin visitas, y al volver arranca limpia.
+- Fusionar en `master` **no** crea la demo: hay que darla de alta una vez en Cloud Run
+  (sin variables de entorno). `demo/render.yaml` queda como alternativa si algún día se pasa a Render.
 - Probarla en tu PC, desde la raíz del proyecto:
 
 ```bash
-docker build -f demo/Dockerfile -t bar-costes-demo .
+docker build -f Dockerfile.demo -t bar-costes-demo .
 docker run --rm -p 8080:8080 bar-costes-demo    # http://localhost:8080/demo
 ```

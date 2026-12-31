@@ -5,7 +5,7 @@
 **Try it:** the demo runs with made-up data in a single container, no accounts or API keys needed.
 
 ```bash
-docker build -f demo/Dockerfile -t bar-costes-demo .
+docker build -f Dockerfile.demo -t bar-costes-demo .
 docker run --rm -p 8080:8080 bar-costes-demo    # open http://localhost:8080/demo
 ```
 

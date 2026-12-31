@@ -15,7 +15,7 @@ import { describirFormato, hoyISO, parsearDecimal, parsearImporte } from '../lib
 import { prepararArchivo } from '../lib/imagen'
 import { CATEGORIAS, OPCIONES_UNIDAD } from '../lib/textos'
 
-const TICKET_EJEMPLO = '/ticket-ejemplo.png' // lo añade demo/Dockerfile; no existe en la app del bar
+const TICKET_EJEMPLO = '/ticket-ejemplo.png' // lo añade Dockerfile.demo; no existe en la app del bar
 
 /**
  * Leer un ticket o factura con IA, en 3 pasos:

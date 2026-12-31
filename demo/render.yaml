@@ -5,7 +5,7 @@ services:
   - type: web
     name: bar-costes-demo
     runtime: docker
-    dockerfilePath: ./demo/Dockerfile
+    dockerfilePath: ./Dockerfile.demo
     dockerContext: .
     plan: starter            # con "free" funciona, pero se duerme y tarda en despertar
     region: frankfurt
