@@ -1,17 +1,20 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
-import { useBorrarProducto, useCrearProducto, useEditarProducto, useProductos, useTiposIva } from '../api/hooks'
-import type { CategoriaProducto, Producto } from '../api/types'
+import { useBorrarProducto, useCrearProducto, useEditarProducto, useProductos, useTiposIva, useUltimosPrecios } from '../api/hooks'
+import type { CategoriaProducto, Producto, UltimoPrecio } from '../api/types'
 import { GruposPlegables } from '../components/Agrupado'
 import { BotonBorrar, FilaEditable } from '../components/Editable'
 import { Campo, Cargando, Chips, MensajeError, errorDe } from '../components/ui'
-import { coincide } from '../lib/formato'
-import { CATEGORIAS } from '../lib/textos'
+import { coincide, describirFormato, formatearEuros } from '../lib/formato'
+import { CATEGORIAS, formatearFecha, porUnidad } from '../lib/textos'
 import { SeccionCatalogo } from './SeccionCatalogo'
 
 export function ProductosPage() {
   const productos = useProductos()
+  const ultimosPrecios = useUltimosPrecios()
+  // Map idProducto -> precio: buscar en un Map es inmediato; un find() por fila, no.
+  const precioDe = new Map(ultimosPrecios.data?.map((u) => [u.idProducto, u]))
   const [busqueda, setBusqueda] = useState('')
   const lista = (productos.data ?? [])
     .filter((p) => coincide(p.nombre, busqueda))
@@ -22,7 +25,7 @@ export function ProductosPage() {
       <input type="search" placeholder="🔍 Buscar producto…" aria-label="Buscar producto"
         value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
       {productos.isPending && <Cargando />}
-      <MensajeError error={productos.error} />
+      <MensajeError error={productos.error ?? ultimosPrecios.error} />
       {productos.isSuccess && lista.length === 0 && <p className="vacio">No hay productos.</p>}
       {/* Agrupados por categoría: secciones plegables en lugar de una lista larga. */}
       <GruposPlegables
@@ -36,16 +39,43 @@ export function ProductosPage() {
               <Link className="fila-boton" to={`/comparar/${p.id}`}>
                 <span className="principal">
                   <strong>{p.nombre}</strong>
+                  <OrigenPrecio ultimo={precioDe.get(p.id)} />
                   <span className="secundario">
                     IVA {p.ivaPorcentaje} %{p.mermaPorcentaje > 0 && ` · merma ${p.mermaPorcentaje} %`}
                   </span>
                 </span>
-                <span aria-hidden="true">⚖️</span>
+                {/* "Sin precio" solo cuando se sabe: no mientras carga ni si falló. */}
+                {ultimosPrecios.isSuccess && <PrecioCompra ultimo={precioDe.get(p.id)} />}
               </Link>
             </FilaEditable>
         )}
       />
     </SeccionCatalogo>
+  )
+}
+
+/** De dónde sale el precio: proveedor y, debajo, el formato ("Caja 24 × 330 ml"). */
+function OrigenPrecio({ ultimo }: { ultimo?: UltimoPrecio }) {
+  if (!ultimo) return null
+  return (
+    <>
+      <span className="secundario">{ultimo.nombreProveedor}</span>
+      <span className="secundario">{describirFormato(ultimo)}</span>
+    </>
+  )
+}
+
+/** Lo último pagado por el formato, a cuánto sale el kilo, litro o unidad, y la fecha. Con IVA. */
+function PrecioCompra({ ultimo }: { ultimo?: UltimoPrecio }) {
+  if (!ultimo) return <span className="secundario precio-compra">Sin precio</span>
+  return (
+    <span className="lado-derecho precio-compra">
+      <strong className="coste-linea">{formatearEuros(ultimo.importe)}</strong>
+      <span className="secundario">
+        {formatearEuros(ultimo.costePorUnidadBaseConIva)} {porUnidad(ultimo.unidadBase)}
+      </span>
+      <span className="secundario">{formatearFecha(ultimo.fecha)}</span>
+    </span>
   )
 }
 

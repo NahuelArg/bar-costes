@@ -81,4 +81,23 @@ public interface PrecioRepository extends JpaRepository<Precio, Integer> {
             """)
     List<Precio> findHistorialDeProductoHasta(@Param("idProducto") Integer idProducto,
                                               @Param("hasta") LocalDate hasta);
+
+    /*
+     * El ÚLTIMO precio pagado de CADA producto hasta una fecha, en una sola consulta (una
+     * por producto sería un N+1). "not exists" se lee: "no hay otro precio del mismo
+     * producto más reciente que este". A igual fecha gana el último apuntado (id mayor):
+     * es la misma regla que usa el escandallo.
+     */
+    @Query("""
+            select p from Precio p
+              join fetch p.articulo a
+              join fetch p.proveedor
+            where p.fecha <= :hasta
+              and not exists (
+                select 1 from Precio q
+                where q.articulo.producto.id = a.producto.id
+                  and q.fecha <= :hasta
+                  and (q.fecha > p.fecha or (q.fecha = p.fecha and q.id > p.id)))
+            """)
+    List<Precio> findUltimoDeCadaProductoHasta(@Param("hasta") LocalDate hasta);
 }

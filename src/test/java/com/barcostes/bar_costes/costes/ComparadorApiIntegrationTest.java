@@ -103,6 +103,47 @@ class ComparadorApiIntegrationTest {
     }
 
     /**
+     * Catálogo: un solo precio por producto, el ÚLTIMO pagado, aunque haya varios
+     * proveedores y formatos y aunque otro sea más barato. Los futuros no cuentan.
+     */
+    @Test
+    void ultimosPreciosDaElMasRecienteDeCadaProducto() throws Exception {
+        int harina = crear("/api/productos", """
+                {"nombre": "Harina", "idTipoIva": 2}""");
+        int aceite = crear("/api/productos", """
+                {"nombre": "Aceite", "idTipoIva": 2}""");
+        int sinPrecio = crear("/api/productos", """
+                {"nombre": "Sal", "idTipoIva": 2}""");
+        int p1 = crear("/api/proveedores", """
+                {"nombre": "Mayorista A", "tipo": "MAYORISTA"}""");
+        int p2 = crear("/api/proveedores", """
+                {"nombre": "Super B", "tipo": "SUPERMERCADO"}""");
+
+        int caja = articulo(harina, "Caja", 8, "1", "KG");
+        int bolsa = articulo(harina, "Bolsa", 1, "500", "G");
+        precio(bolsa, p2, "2026-11-10", "1.00");  // más barato, pero más antiguo
+        precio(caja, p2, "2026-11-20", "26.00");
+        precio(caja, p1, "2026-11-20", "24.00");  // mismo día: gana el último apuntado
+        precio(caja, p2, "2026-12-15", "20.00");  // futuro: no cuenta
+        precio(articulo(aceite, "Garrafa", 1, "5", "L"), p2, "2026-12-01", "20.00"); // hoy sí cuenta
+
+        String deHarina = "$[?(@.idProducto == " + harina + ")]";
+        String deAceite = "$[?(@.idProducto == " + aceite + ")]";
+        mvc.perform(get("/api/productos/ultimos-precios"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(deHarina, hasSize(1)))
+                .andExpect(jsonPath(deHarina + ".nombreProveedor").value("Mayorista A"))
+                .andExpect(jsonPath(deHarina + ".fecha").value("2026-11-20"))
+                .andExpect(jsonPath(deHarina + ".importe").value(24.00))
+                .andExpect(jsonPath(deHarina + ".formato").value("Caja"))
+                .andExpect(jsonPath(deHarina + ".unidadBase").value("KG"))
+                .andExpect(jsonPath(deHarina + ".costePorUnidadBaseConIva").value(3.00))
+                .andExpect(jsonPath(deAceite + ".importe").value(20.00))
+                .andExpect(jsonPath(deAceite + ".costePorUnidadBaseConIva").value(4.00))
+                .andExpect(jsonPath("$[?(@.idProducto == " + sinPrecio + ")]", hasSize(0)));
+    }
+
+    /**
      * Caso real: barril de 50 L de cerveza tirada a 110 EUR, merma estimada 8 %,
      * caña de 50 cl y zurito de 35 cl.
      */

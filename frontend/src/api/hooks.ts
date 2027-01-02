@@ -16,12 +16,13 @@ import type {
   Articulo, ArticuloRequest, Comparador, Precio, PrecioRequest, Producto,
   ProductoRequest, Proveedor, ProveedorRequest, Racion, RacionRequest, TipoIva,
   Elaboracion, ElaboracionRequest, Escandallo, IngredienteRequest,
-  ConfirmarLecturaRequest, ConfirmarLecturaResponse, Lectura,
+  ConfirmarLecturaRequest, ConfirmarLecturaResponse, Lectura, UltimoPrecio,
 } from './types'
 
 // Claves centralizadas: evita erratas como ['producto'] vs ['productos'].
 export const claves = {
   productos: ['productos'] as const,
+  ultimosPrecios: ['ultimos-precios'] as const,
   proveedores: ['proveedores'] as const,
   articulos: ['articulos'] as const,
   tiposIva: ['tipos-iva'] as const,
@@ -37,6 +38,13 @@ export const claves = {
 
 export const useProductos = () =>
   useQuery({ queryKey: claves.productos, queryFn: () => api.get<Producto[]>('/api/productos') })
+
+/** Último precio pagado de cada producto, para verlo junto al nombre en el catálogo. */
+export const useUltimosPrecios = () =>
+  useQuery({
+    queryKey: claves.ultimosPrecios,
+    queryFn: () => api.get<UltimoPrecio[]>('/api/productos/ultimos-precios'),
+  })
 
 export const useProveedores = () =>
   useQuery({ queryKey: claves.proveedores, queryFn: () => api.get<Proveedor[]>('/api/proveedores') })
@@ -91,6 +99,7 @@ export function useCrearPrecio() {
     // Un precio nuevo cambia los comparadores: los invalidamos todos.
     onSuccess: () =>
       Promise.all([
+        qc.invalidateQueries({ queryKey: claves.ultimosPrecios }),
         qc.invalidateQueries({ queryKey: claves.comparadores }),
         qc.invalidateQueries({ queryKey: claves.escandallos }), // los costes de las recetas también cambian
       ]),
