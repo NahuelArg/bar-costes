@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 
 import {
   useActualizarElaboracion, useAnadirIngrediente, useBorrarElaboracion, useBorrarIngrediente, useElaboraciones,
-  useEscandallo, useProductos,
+  useEscandallo, useProductos, useUnidadesPorKilo,
 } from '../api/hooks'
 import type { Elaboracion, Escandallo, LineaEscandallo, UnidadMedida } from '../api/types'
 import { BotonBorrar } from '../components/Editable'
@@ -119,16 +119,31 @@ function FormularioIngrediente({ id }: { id: number }) {
   const [cantidad, setCantidad] = useState('')
   const [unidad, setUnidad] = useState<UnidadMedida>('G')
   const cantidadNum = parsearDecimal(cantidad, 3)
+  const guardarUnidades = useUnidadesPorKilo()
+  const [porKilo, setPorKilo] = useState('')
+  const porKiloNum = parsearDecimal(porKilo, 2)
+  // Se compra por kilo y aquí se cuenta por unidades: hace falta "de 1 kg salen N" (solo una vez).
+  const producto = productos.data?.find((p) => p.id === Number(idProducto))
+  const porPiezas = producto?.unidadBase === 'KG' && unidad === 'UNID'
+  const faltaPorKilo = porPiezas && producto.unidadesPorKilo === null
 
-  function enviar(e: FormEvent) {
+  async function enviar(e: FormEvent) {
     e.preventDefault()
+    if (faltaPorKilo) {
+      if (porKiloNum === null || porKiloNum === 0) return
+      try {
+        await guardarUnidades.mutateAsync({ idProducto: producto.id, unidades: porKiloNum })
+      } catch {
+        return // el error se muestra junto al campo
+      }
+    }
     anadir.mutate(
       {
         idProducto: idProducto ? Number(idProducto) : (null as unknown as number),
         cantidad: cantidadNum as number,
         unidadMedida: unidad,
       },
-      { onSuccess: () => { setIdProducto(''); setCantidad('') } },
+      { onSuccess: () => { setIdProducto(''); setCantidad(''); setPorKilo('') } },
     )
   }
 
@@ -148,10 +163,26 @@ function FormularioIngrediente({ id }: { id: number }) {
         onChange={(e) => setCantidad(e.target.value)}
         error={cantidad && cantidadNum === null ? 'Cantidad no válida' : errorDe(anadir.error, 'cantidad')} />
       <Chips etiqueta="Unidad" opciones={OPCIONES_UNIDAD} valor={unidad} onCambio={setUnidad} />
+      {faltaPorKilo && (
+        <>
+          <Campo etiqueta={`De 1 kg de ${producto.nombre}, ¿cuántas unidades salen?`} inputMode="decimal"
+            placeholder="25" value={porKilo} onChange={(e) => setPorKilo(e.target.value)}
+            error={porKilo && !porKiloNum ? 'Número no válido' : errorDe(guardarUnidades.error, 'unidadesPorKilo')} />
+          <span className="secundario">
+            Lo compras por kilo. Cuenta una bolsa: no importa que unas sean más grandes que otras. Solo se pregunta una vez.
+          </span>
+          {guardarUnidades.error && !errorDe(guardarUnidades.error, 'unidadesPorKilo') && (
+            <MensajeError error={guardarUnidades.error} />
+          )}
+        </>
+      )}
+      {porPiezas && producto.unidadesPorKilo !== null && (
+        <span className="secundario">De 1 kg salen {formatearNumero(producto.unidadesPorKilo)} unidades.</span>
+      )}
       {anadir.error && !errorDe(anadir.error, 'idProducto') && !errorDe(anadir.error, 'cantidad') && (
         <MensajeError error={anadir.error} />
       )}
-      <button className="boton" type="submit" disabled={anadir.isPending}>＋ Añadir</button>
+      <button className="boton" type="submit" disabled={anadir.isPending || guardarUnidades.isPending || (faltaPorKilo && !porKiloNum)}>＋ Añadir</button>
     </form>
   )
 }

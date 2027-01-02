@@ -27,6 +27,7 @@ Sirve para repasar antes de una entrevista y para no repetir errores.
 | 7 | UX para no técnicos | Español llano, todo con IVA, pantalla de inicio, ayudas, vista de escritorio |
 | 8 | IA | Leer tickets y facturas con Claude: salida estructurada, revisión humana, confirmación transaccional |
 | 9 | Organización | Categorías de producto (V5), secciones plegables, pantallas en bloques numerados |
+| 10 | Comprar por kilo, gastar por unidades | «De 1 kg salen 25» por producto (V10): coste de cada unidad en recetas y comparador |
 
 ---
 

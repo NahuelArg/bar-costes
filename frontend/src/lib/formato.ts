@@ -19,6 +19,15 @@ export function formatearNumero(valor: number): string {
   return numero.format(valor)
 }
 
+/**
+ * La cuenta a la vista, en una sola línea: "8,00 € ÷ 25 = 0,32 € cada una".
+ * Solo es una vista previa mientras se escribe: el coste que vale lo calcula el backend.
+ */
+export function cuentaPorUnidad(precioKilo: number, unidades: number): string | null {
+  if (unidades <= 0) return null
+  return `${formatearEuros(precioKilo)} ÷ ${formatearNumero(unidades)} = ${formatearEuros(precioKilo / unidades)} cada una`
+}
+
 /** Texto del formato: "Caja 24 × 330 ml" (o "Bolsa 1 kg" si es una sola unidad). */
 export function describirFormato(a: {
   formato: string

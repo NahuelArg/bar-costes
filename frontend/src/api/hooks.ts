@@ -154,6 +154,27 @@ export function useCambiarMerma(idProducto: number) {
   })
 }
 
+/**
+ * "De 1 kg salen N unidades" (null lo quita). El producto va en los datos y no en el hook
+ * porque en la receta se elige en un desplegable. Cambia el comparador y las recetas.
+ */
+export function useUnidadesPorKilo() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ idProducto, unidades }: { idProducto: number; unidades: number | null }): Promise<void> => {
+      const url = `/api/productos/${idProducto}/unidades-por-kilo`
+      if (unidades === null) await api.delete(url)
+      else await api.put<Producto>(url, { unidadesPorKilo: unidades })
+    },
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: claves.productos }),
+        qc.invalidateQueries({ queryKey: claves.comparadores }),
+        qc.invalidateQueries({ queryKey: claves.escandallos }),
+      ]),
+  })
+}
+
 // ---------- Elaboraciones y escandallo ----------
 
 export const useElaboraciones = () =>

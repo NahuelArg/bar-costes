@@ -39,7 +39,7 @@ public class RacionService {
         if (repository.existsByProductoIdAndNombreIgnoreCase(idProducto, nombre)) {
             throw new ConflictoException(mensaje);
         }
-        producto.adoptarUnidad(request.unidadMedida(), "unidadMedida");
+        producto.usarUnidad(request.unidadMedida(), "unidadMedida");
         try {
             Racion racion = repository.saveAndFlush(
                     new Racion(producto, nombre, request.cantidad(), request.unidadMedida()));
@@ -64,7 +64,7 @@ public class RacionService {
         }
         Producto producto = racion.getProducto();
         producto.liberarUnidad(productoRepository.contarUsos(producto.getId()) - 1);
-        producto.adoptarUnidad(request.unidadMedida(), "unidadMedida");
+        producto.usarUnidad(request.unidadMedida(), "unidadMedida");
         racion.actualizar(nombre, request.cantidad(), request.unidadMedida());
         return RacionResponse.from(racion);
     }

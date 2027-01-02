@@ -91,16 +91,15 @@ public class EscandalloService {
     }
 
     /**
-     * Elige, entre los precios vigentes del producto en la MISMA unidad base que el
-     * ingrediente (25 G -> KG), el ÚLTIMO pagado (fecha más reciente; a igual fecha, el
+     * Elige, entre los precios vigentes del producto que se pueden relacionar con la unidad
+     * del ingrediente (25 G -> KG; 6 UNID -> KG si se sabe cuántas salen de 1 kg), el ÚLTIMO pagado (fecha más reciente; a igual fecha, el
      * último apuntado), y aplica la merma del ingrediente en esta receta.
      */
     private Linea calcularLinea(Ingrediente i, LocalDate hoy) {
         Producto producto = i.getProducto();
-        UnidadMedida base = i.getUnidadMedida().unidadBase();
 
         Optional<Precio> ultimoPagado = preciosVigentes.de(producto.getId(), hoy).stream()
-                .filter(p -> p.getArticulo().getUnidadMedida().unidadBase() == base)
+                .filter(p -> factorDeGasto(i, p).isPresent())
                 .max(Comparator.comparing(Precio::getFecha).thenComparing(Precio::getId));
 
         if (ultimoPagado.isEmpty()) {
@@ -108,19 +107,21 @@ public class EscandalloService {
         }
         Precio p = ultimoPagado.get();
         Articulo a = p.getArticulo();
+        // El formato, en la unidad en que se gasta: bolsa de 1 kg -> 25 tiras (o 1 kg si va en gramos).
         BigDecimal cantidadFormato = CalculadoraCostes.cantidadEnUnidadBase(
-                a.getUnidadesPorFormato(), a.getContenidoPorUnidad(), a.getUnidadMedida());
+                        a.getUnidadesPorFormato(), a.getContenidoPorUnidad(), a.getUnidadMedida())
+                .multiply(factorDeGasto(i, p).orElseThrow());
         // Mismo cálculo que una ración: importe * cantidad usada / cantidad útil del formato.
         // El importe es lo pagado (IVA incluido), así que el coste sale con IVA.
         BigDecimal coste = CalculadoraCostes.costePorRacion(
                 p.getImporte(), cantidadFormato, i.cantidadEnUnidadBase(), i.mermaEfectiva());
-        return new Linea(i, ultimoPagado, costePorUnidadBase(p), coste);
+        BigDecimal costePorUnidadBase = p.getImporte()
+                .divide(cantidadFormato, CalculadoraCostes.ESCALA_INTERNA, CalculadoraCostes.REDONDEO);
+        return new Linea(i, ultimoPagado, costePorUnidadBase, coste);
     }
 
-    private static BigDecimal costePorUnidadBase(Precio p) {
-        Articulo a = p.getArticulo();
-        return CalculadoraCostes.costePorUnidadBase(
-                p.getImporte(), a.getUnidadesPorFormato(), a.getContenidoPorUnidad(), a.getUnidadMedida());
+    private static Optional<BigDecimal> factorDeGasto(Ingrediente i, Precio p) {
+        return i.getProducto().factorDeGasto(p.getArticulo().getUnidadMedida(), i.getUnidadMedida());
     }
 
     private static LineaEscandallo aLinea(Linea l) {

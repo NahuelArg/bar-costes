@@ -49,6 +49,23 @@ public class ProductoController {
         return service.cambiarMerma(id, request);
     }
 
+    /**
+     * PUT /api/productos/{id}/unidades-por-kilo -> 200. "De 1 kg salen 25 tiras": permite
+     * gastar por unidades un producto que se compra al peso. 400 si no se compra por kilo.
+     */
+    @PutMapping("/{id}/unidades-por-kilo")
+    public ProductoResponse indicarUnidadesPorKilo(@PathVariable Integer id,
+                                                   @Valid @RequestBody UnidadesPorKiloRequest request) {
+        return service.indicarUnidadesPorKilo(id, request);
+    }
+
+    /** DELETE -> 204; 409 si alguna ración o receta lo cuenta por unidades. */
+    @DeleteMapping("/{id}/unidades-por-kilo")
+    public ResponseEntity<Void> quitarUnidadesPorKilo(@PathVariable Integer id) {
+        service.quitarUnidadesPorKilo(id);
+        return ResponseEntity.noContent().build();
+    }
+
     /** GET /{id} -> 200 con el recurso, o 404 si no existe. */
     @GetMapping("/{id}")
     public ProductoResponse obtener(@PathVariable Integer id) {

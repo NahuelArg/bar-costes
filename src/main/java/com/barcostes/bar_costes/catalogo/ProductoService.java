@@ -74,6 +74,25 @@ public class ProductoService {
         return ProductoResponse.from(producto);
     }
 
+    @Transactional
+    public ProductoResponse indicarUnidadesPorKilo(Integer idProducto, UnidadesPorKiloRequest request) {
+        Producto producto = buscar(idProducto);
+        producto.indicarUnidadesPorKilo(request.unidadesPorKilo(), articuloRepository.existsByProductoId(idProducto));
+        return ProductoResponse.from(producto);
+    }
+
+    @Transactional
+    public void quitarUnidadesPorKilo(Integer idProducto) {
+        Producto producto = buscar(idProducto);
+        // Sin el dato, esas raciones y recetas se quedarían sin coste.
+        if (repository.seGastaPorUnidades(idProducto)) {
+            throw new ConflictoException("No se puede quitar: '" + producto.getNombre()
+                    + "' se cuenta por unidades en alguna ración o receta");
+        }
+        producto.quitarUnidadesPorKilo();
+        producto.liberarUnidad(repository.contarUsos(idProducto));
+    }
+
     @Transactional(readOnly = true)
     public ProductoResponse obtener(Integer id) {
         return ProductoResponse.from(buscar(id));

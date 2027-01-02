@@ -21,6 +21,8 @@ export interface Producto {
   categoria: CategoriaProducto
   /** KG, L, UNID o M. null hasta que el producto tiene su primer formato, ración o receta. */
   unidadBase: 'KG' | 'L' | 'UNID' | 'M' | null
+  /** "De 1 kg salen 25": se compra por kilo y se gasta por unidades. null si no aplica. */
+  unidadesPorKilo: number | null
 }
 
 /** Cantidad en que se sirve un producto: "Caña" 500 ML, "Zurito" 350 ML. */
@@ -80,6 +82,7 @@ export interface FilaComparador {
   unidadBase: UnidadMedida
   costePorUnidadBase: number
   costePorUnidadBaseConIva: number
+  costePorUnidadSueltaConIva: number | null // 8 €/kg y 25 por kilo -> 0,32
   masBarato: boolean
   cantidadFormato: number // contenido total en unidad base (barril: 50)
   cantidadMermada: number // lo que se pierde por la merma (8 % de 50: 4)
@@ -91,6 +94,7 @@ export interface Comparador {
   nombreProducto: string
   ivaPorcentaje: number
   mermaPorcentaje: number
+  unidadesPorKilo: number | null
   fechaReferencia: string
   filas: FilaComparador[]
 }
