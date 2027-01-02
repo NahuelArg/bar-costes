@@ -5,6 +5,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,7 +19,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.barcostes.bar_costes.catalogo.Articulo;
 import com.barcostes.bar_costes.catalogo.ArticuloRepository;
-import com.barcostes.bar_costes.catalogo.Precio;
 import com.barcostes.bar_costes.catalogo.PrecioRepository;
 import com.barcostes.bar_costes.catalogo.Producto;
 import com.barcostes.bar_costes.catalogo.ProductoRepository;
@@ -54,16 +55,19 @@ public class LecturaService {
     private final ArticuloRepository articuloRepository;
     private final PrecioRepository precioRepository;
     private final TipoIvaRepository tipoIvaRepository;
+    private final RegistroCompras compras;
 
     public LecturaService(LectorDocumentos lector, ProveedorRepository proveedorRepository,
                           ProductoRepository productoRepository, ArticuloRepository articuloRepository,
-                          PrecioRepository precioRepository, TipoIvaRepository tipoIvaRepository) {
+                          PrecioRepository precioRepository, TipoIvaRepository tipoIvaRepository,
+                          RegistroCompras compras) {
         this.lector = lector;
         this.proveedorRepository = proveedorRepository;
         this.productoRepository = productoRepository;
         this.articuloRepository = articuloRepository;
         this.precioRepository = precioRepository;
         this.tipoIvaRepository = tipoIvaRepository;
+        this.compras = compras;
     }
 
     // =====================================================================
@@ -105,6 +109,7 @@ public class LecturaService {
                 vacioANull(ia.proveedor()),
                 proveedorReconocido(ia, proveedores),
                 fecha(ia.fecha()),
+                recortar(vacioANull(ia.numeroDocumento()), 50),
                 lineas);
     }
 
@@ -200,7 +205,8 @@ public class LecturaService {
                 iva,
                 tipoIva != null ? tipoIva.getId() : null,
                 conIva,
-                vacioANull(l.dudas()));
+                vacioANull(l.dudas()),
+                cantidad(l.cantidad()));
     }
 
     // =====================================================================
@@ -216,22 +222,30 @@ public class LecturaService {
         Contador c = new Contador();
         Proveedor proveedor = resolverProveedor(r.proveedor(), c);
 
+        List<RegistroCompras.Linea> compradas = new ArrayList<>();
+        Set<Integer> idsArticulo = new LinkedHashSet<>();
         for (int i = 0; i < r.lineas().size(); i++) {
             LineaConfirmada linea = r.lineas().get(i);
             Articulo articulo = resolverArticulo(linea, "lineas[" + i + "]", c);
-            // Si ya hay precio ese día (p. ej. se sube dos veces el mismo ticket), se
-            // actualiza en lugar de fallar: la operación es idempotente (repetirla no duplica).
-            precioRepository.findByArticuloIdAndProveedorIdAndFecha(articulo.getId(), proveedor.getId(), r.fecha())
-                    .ifPresentOrElse(
-                            existente -> {
-                                existente.actualizar(articulo, proveedor, r.fecha(), linea.importe());
-                                c.preciosActualizados++;
-                            },
-                            () -> {
-                                precioRepository.save(new Precio(articulo, proveedor, r.fecha(), linea.importe()));
-                                c.preciosNuevos++;
-                            });
+            idsArticulo.add(articulo.getId());
+            compradas.add(new RegistroCompras.Linea(
+                    linea.descripcion() == null || linea.descripcion().isBlank()
+                            ? articulo.getProducto().getNombre() : linea.descripcion(),
+                    articulo.getId(),
+                    linea.cantidad(),
+                    // Total de la línea: 3 cajas x 18,00 = 54,00. 4 decimales, como NUMERIC(12,4).
+                    linea.importe().multiply(linea.cantidad()).setScale(4, RoundingMode.HALF_UP)));
         }
+        // Solo para el resumen: a qué formatos ya se les había apuntado precio ese día.
+        for (Integer id : idsArticulo) {
+            if (precioRepository.findByArticuloIdAndProveedorIdAndFecha(id, proveedor.getId(), r.fecha()).isPresent()) {
+                c.preciosActualizados++;
+            } else {
+                c.preciosNuevos++;
+            }
+        }
+        // Guarda el documento como compra confirmada; los precios salen de ella.
+        compras.registrar(new RegistroCompras.Compra(proveedor.getId(), r.numeroDocumento(), r.fecha(), compradas));
         return new ConfirmarLecturaResponse(c.preciosNuevos, c.preciosActualizados, c.formatosCreados,
                 c.productosCreados, c.proveedorCreado);
     }
@@ -307,6 +321,16 @@ public class LecturaService {
 
     private static String vacioANull(String s) {
         return s == null || s.isBlank() ? null : s.trim();
+    }
+
+    private static String recortar(String s, int maximo) {
+        return s == null || s.length() <= maximo ? s : s.substring(0, maximo).trim();
+    }
+
+    /** Cantidad comprada con 3 decimales; null si la IA no la pudo leer: la pone la persona. */
+    private static BigDecimal cantidad(double valor) {
+        BigDecimal c = noNegativo(valor).setScale(3, RoundingMode.HALF_UP);
+        return c.signum() == 0 ? null : c;
     }
 
     private static BigDecimal noNegativo(double valor) {

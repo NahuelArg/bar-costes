@@ -52,16 +52,16 @@ class LecturaApiIntegrationTest {
     static LectorDocumentos lector() {
         return (contenido, tipo, catalogo) -> {
             catalogoRecibido.set(catalogo);
-            return new LecturaIa(proveedorQueLee.get(), 999999, "2026-11-23", List.of(
+            return new LecturaIa(proveedorQueLee.get(), 999999, "2026-11-23", " F-77 ", List.of(
                     // Ginebra 70 cl a 10,99 sin IVA, 21 %: no existe en el catálogo
                     new LecturaIa.LineaIa("GINEBRA BOMBAY SAPPHIRE 70CL", "Botella", 1, 700, "ML",
-                            10.99, 21, -1, -1, "Ginebra Bombay Sapphire", "LICORES", ""),
+                            10.99, 21, -1, -1, "Ginebra Bombay Sapphire", "LICORES", "", 6),
                     // Queso al peso: precio por kilo; la IA "inventa" un id que no existe
                     new LecturaIa.LineaIa("QSO CHEDDAR BARRA MC", "Kilo", 1, 1, "KG",
-                            7.94, 4, 888888, 777777, "Queso cheddar", "INVENTADA", ""),
+                            7.94, 4, 888888, 777777, "Queso cheddar", "INVENTADA", "", 3.5564),
                     // Sin tamaño en la descripción: contenido 0 y unidad vacía
                     new LecturaIa.LineaIa("MARTINI ROJO", "Botella", 1, 0, "",
-                            7.75, 21, -1, -1, "Martini rojo", "LICORES", "No aparece el tamaño de la botella")));
+                            7.75, 21, -1, -1, "Martini rojo", "LICORES", "No aparece el tamaño de la botella", 0)));
         };
     }
 
@@ -87,7 +87,11 @@ class LecturaApiIntegrationTest {
                 .andExpect(jsonPath("$.proveedorLeido").value("Makro que no existe" + sufijo))
                 .andExpect(jsonPath("$.idProveedor").doesNotExist())      // id 999999 inventado -> descartado
                 .andExpect(jsonPath("$.fecha").value("2026-11-23"))
+                .andExpect(jsonPath("$.numeroDocumento").value("F-77"))
                 .andExpect(jsonPath("$.lineas", hasSize(3)))
+                .andExpect(jsonPath("$.lineas[0].cantidad").value(6))
+                .andExpect(jsonPath("$.lineas[1].cantidad").value(3.556))         // kilos, 3 decimales
+                .andExpect(jsonPath("$.lineas[2].cantidad").doesNotExist())       // ilegible: la pone la persona
                 // 10,99 + 21 % = 13,2979 -> 13,30
                 .andExpect(jsonPath("$.lineas[0].importeConIva").value(13.30))
                 .andExpect(jsonPath("$.lineas[0].contenidoPorUnidad").value(700))
@@ -143,13 +147,13 @@ class LecturaApiIntegrationTest {
                 {"proveedor": {"nombreNuevo": "%s", "tipoNuevo": "MAYORISTA"},
                  "fecha": "2026-11-23",
                  "lineas": [
-                   {"idArticulo": %d, "importe": 8.70},
+                   {"idArticulo": %d, "cantidad": 1, "importe": 8.70},
                    {"nuevoFormato": {"nombreProductoNuevo": "Ginebra%s", "idTipoIva": 3, "categoria": "LICORES", "envase": "Botella",
                                      "unidadesPorFormato": 1, "contenidoPorUnidad": 700, "unidadMedida": "ML"},
-                    "importe": 13.30},
+                    "cantidad": 2, "importe": 13.30},
                    {"nuevoFormato": {"idProducto": %d, "envase": "Garrafa",
                                      "unidadesPorFormato": 1, "contenidoPorUnidad": 3, "unidadMedida": "L"},
-                    "importe": 23.91}
+                    "cantidad": 1, "importe": 23.91}
                  ]}""".formatted(nombreProveedor, articuloExistente, sufijo, productoExistente);
 
         mvc.perform(post("/api/lecturas/confirmar").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
@@ -185,7 +189,7 @@ class LecturaApiIntegrationTest {
     void confirmarConUnaLineaIncompletaNoGuardaNada() throws Exception {
         String cuerpo = """
                 {"proveedor": {"nombreNuevo": "Nadie%s", "tipoNuevo": "MAYORISTA"}, "fecha": "2026-11-23",
-                 "lineas": [ {"importe": 5} ]}""".formatted(sufijo);
+                 "lineas": [ {"cantidad": 1, "importe": 5} ]}""".formatted(sufijo);
         mvc.perform(post("/api/lecturas/confirmar").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errores[0].campo").value("lineas[0]"));

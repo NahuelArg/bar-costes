@@ -37,7 +37,7 @@ export function InicioPage() {
             <span className="acceso-icono" aria-hidden="true">📷</span>
             <span>
               <strong>Leer un ticket con foto</strong>
-              <span className="secundario">Haz una foto a la factura y se apuntan los precios solos</span>
+              <span className="secundario">Haz una foto a la factura y se apuntan la compra y los precios</span>
             </span>
           </Link>
           <Link to="/precio" className="acceso">
@@ -52,6 +52,13 @@ export function InicioPage() {
             <span>
               <strong>¿Dónde es más barato?</strong>
               <span className="secundario">Compara proveedores producto a producto</span>
+            </span>
+          </Link>
+          <Link to="/compras" className="acceso">
+            <span className="acceso-icono" aria-hidden="true">📊</span>
+            <span>
+              <strong>¿Cuánto he comprado?</strong>
+              <span className="secundario">Por día, semana, mes o año: cantidad, proveedor y gasto</span>
             </span>
           </Link>
           <Link to="/recetas" className="acceso">

@@ -27,6 +27,7 @@ import jakarta.validation.constraints.Size;
 public record ConfirmarLecturaRequest(
         @NotNull(message = "es obligatorio") @Valid ProveedorElegido proveedor,
         @NotNull(message = "es obligatoria") LocalDate fecha,
+        @Size(max = 50, message = "admite como máximo 50 caracteres") String numeroDocumento, // opcional
         @NotEmpty(message = "debe tener al menos una línea") @Valid List<LineaConfirmada> lineas) {
 
     /** Proveedor existente (id) o uno nuevo (nombre + tipo). Uno de los dos. */
@@ -43,7 +44,14 @@ public record ConfirmarLecturaRequest(
             @NotNull(message = "es obligatorio")
             @PositiveOrZero(message = "debe ser mayor o igual que 0")
             @Digits(integer = 8, fraction = 2, message = "admite como máximo 2 decimales")
-            BigDecimal importe) {   // con IVA, como en el resto de la app
+            BigDecimal importe,     // de UN formato, con IVA, como en el resto de la app
+            // Sin valor por defecto a propósito: suponer "1" falsearía lo gastado sin que nadie lo viera.
+            @NotNull(message = "es obligatoria")
+            @Positive(message = "debe ser mayor que 0")
+            @Digits(integer = 5, fraction = 3, message = "admite como máximo 3 decimales")
+            BigDecimal cantidad,    // formatos comprados (3 cajas) o kilos si va al peso (3,556)
+            @Size(max = 200, message = "admite como máximo 200 caracteres")
+            String descripcion) {   // texto del documento; si no llega, el nombre del producto
     }
 
     /** Producto existente (idProducto) o nuevo (nombreProductoNuevo + idTipoIva). */

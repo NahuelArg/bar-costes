@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import com.barcostes.bar_costes.shared.domain.ReglaDeNegocioException;
 
@@ -116,6 +117,23 @@ public class Albaran {
     public void anular() {
         exigirBorrador("anular");
         this.estado = EstadoAlbaran.ANULADO;
+    }
+
+    /**
+     * ¿Tiene exactamente las mismas líneas (formato, cantidad e importe), en cualquier orden?
+     * Sirve para reconocer un ticket subido dos veces cuando no lleva número.
+     */
+    public boolean mismasLineasQue(Albaran otro) {
+        return huellas().equals(otro.huellas());
+    }
+
+    private record Huella(Integer idArticulo, BigDecimal cantidad, BigDecimal importe) {
+    }
+
+    /** Cuántas veces aparece cada línea. stripTrailingZeros: para equals(), 3 y 3.0000 son distintos. */
+    private Map<Huella, Long> huellas() {
+        return lineas.stream().collect(Collectors.groupingBy(l -> new Huella(l.idArticulo(),
+                l.cantidad().stripTrailingZeros(), l.importe().stripTrailingZeros()), Collectors.counting()));
     }
 
     /** Suma de las líneas, IVA incluido. */
