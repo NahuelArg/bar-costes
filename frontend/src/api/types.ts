@@ -67,6 +67,21 @@ export interface Precio {
   importe: number
 }
 
+/** Lo último que se pagó por un producto (con IVA). Los productos sin precio no vienen. */
+export interface UltimoPrecio {
+  idProducto: number
+  idProveedor: number
+  nombreProveedor: string
+  fecha: string
+  importe: number
+  formato: string
+  unidadesPorFormato: number
+  contenidoPorUnidad: number
+  unidadMedida: UnidadMedida
+  unidadBase: UnidadMedida
+  costePorUnidadBaseConIva: number
+}
+
 export interface FilaComparador {
   idArticulo: number
   formato: string

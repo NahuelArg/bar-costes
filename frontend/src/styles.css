@@ -373,6 +373,12 @@ h1, h2, h3, p, span, strong, label, button {
   align-items: flex-end;
 }
 
+.precio-compra {
+  align-self: flex-start; /* a la altura del nombre, aunque la fila tenga varias líneas */
+  flex-shrink: 0; /* el precio no se parte: si falta sitio, se encoge el nombre */
+  text-align: right;
+}
+
 .coste-linea {
   font-size: 1.2rem;
   font-variant-numeric: tabular-nums;
