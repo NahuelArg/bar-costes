@@ -23,6 +23,7 @@ public record ComparadorResponse(
         String nombreProducto,
         BigDecimal ivaPorcentaje,
         BigDecimal mermaPorcentaje, // merma estimada del producto (0 si no se ha configurado)
+        BigDecimal unidadesPorKilo, // "de 1 kg salen 25"; null si no se gasta por unidades
         LocalDate fechaReferencia, // el "hoy" usado para elegir los precios vigentes
         List<FilaComparador> filas) {
 
@@ -47,6 +48,7 @@ public record ComparadorResponse(
             UnidadMedida unidadBase,          // KG, L o UNID: en qué se expresa el coste
             BigDecimal costePorUnidadBase,     // EUR por KG / L / UNID, sin IVA
             BigDecimal costePorUnidadBaseConIva,
+            BigDecimal costePorUnidadSueltaConIva, // 8 EUR/KG y 25 por kilo -> 0.32; null si no aplica
             boolean masBarato,                 // el más barato de su misma unidad base
             // --- rendimiento ---
             BigDecimal cantidadFormato,        // contenido total en unidad base (barril: 50 L)

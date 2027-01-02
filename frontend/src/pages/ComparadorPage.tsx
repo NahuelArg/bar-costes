@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 
 import { useComparador, useProductos } from '../api/hooks'
 import type { FilaComparador } from '../api/types'
-import { ConfiguracionRaciones } from '../components/ConfiguracionRaciones'
+import { ConfiguracionRaciones, FormularioUnidadesPorKilo } from '../components/ConfiguracionRaciones'
 import { Cabecera, Cargando, MensajeError } from '../components/ui'
 import { DIAS_AVISO_PRECIO } from '../config'
 import {
@@ -88,6 +88,10 @@ function Ofertas({ idProducto }: { idProducto: number }) {
   const navigate = useNavigate()
   const comparador = useComparador(idProducto)
   const datos = comparador.data
+  const producto = useProductos().data?.find((p) => p.id === idProducto)
+  // "De 1 kg salen…" se ofrece si se compra por kilo, o si aún no se ha comprado y puede serlo.
+  const puedeIrPorKilo = producto !== undefined && (producto.unidadBase === null || producto.unidadBase === 'KG'
+    || (producto.unidadBase === 'UNID' && datos?.filas.length === 0))
 
   // Agrupamos por unidad base (KG, L, UNID): solo se comparan costes de la misma unidad.
   // El backend ya envía las filas ordenadas por unidad y de más barata a más cara.
@@ -155,6 +159,10 @@ function Ofertas({ idProducto }: { idProducto: number }) {
         {datos && (
           <Bloque numero={datos.filas.length > 0 ? 2 : undefined} titulo="¿Cómo lo sirves?"
             ayuda="Cañas, copas, lonchas… y cuánto se pierde. Así se calcula el coste de cada ración.">
+            {puedeIrPorKilo && (
+              <FormularioUnidadesPorKilo idProducto={datos.idProducto} unidades={datos.unidadesPorKilo}
+                precioKilo={datos.filas.find((f) => f.unidadBase === 'KG')?.costePorUnidadBaseConIva ?? null} />
+            )}
             <ConfiguracionRaciones idProducto={datos.idProducto} merma={datos.mermaPorcentaje} />
           </Bloque>
         )}
@@ -192,6 +200,9 @@ function TarjetaOferta({ fila, hoy, merma }: { fila: FilaComparador; hoy: string
         {/* Solo cifras CON IVA: es lo que se paga de verdad y lo que entiende cualquiera. */}
         <strong>{formatearEuros(fila.costePorUnidadBaseConIva)}</strong>
         <span className="secundario">{porUnidad(fila.unidadBase)}</span>
+        {fila.costePorUnidadSueltaConIva !== null && (
+          <div className="secundario"><strong style={{ fontSize: 'inherit' }}>{formatearEuros(fila.costePorUnidadSueltaConIva)}</strong> la unidad</div>
+        )}
       </div>
       {fila.raciones.length > 0 && (
         <div className="rendimiento">

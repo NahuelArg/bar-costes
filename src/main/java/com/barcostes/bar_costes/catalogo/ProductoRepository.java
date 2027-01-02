@@ -32,6 +32,13 @@ public interface ProductoRepository extends JpaRepository<Producto, Integer> {
             """, nativeQuery = true)
     long contarUsos(@Param("idProducto") Integer idProducto);
 
+    /** ¿Alguna ración o receta cuenta el producto por unidades? Nativa por el mismo motivo. */
+    @Query(value = """
+            select exists (select 1 from racion      where id_producto = :idProducto and unidad_medida = 'UNID')
+                or exists (select 1 from ingrediente where id_producto = :idProducto and unidad_medida = 'UNID')
+            """, nativeQuery = true)
+    boolean seGastaPorUnidades(@Param("idProducto") Integer idProducto);
+
     /** ¿Algún formato del producto aparece en un albarán? Nativa por el mismo motivo. */
     @Query(value = """
             select exists (select 1 from albaran_linea l join articulo a on a.id_articulo = l.id_articulo

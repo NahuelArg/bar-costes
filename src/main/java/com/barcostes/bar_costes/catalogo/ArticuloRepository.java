@@ -34,6 +34,9 @@ public interface ArticuloRepository extends JpaRepository<Articulo, Integer> {
     @EntityGraph(attributePaths = "producto")
     Optional<Articulo> findById(Integer id);
 
+    /** ¿Se ha comprado ya el producto en algún formato? */
+    boolean existsByProductoId(Integer idProducto);
+
     /** Borra los formatos de un producto (sus precios se borran antes). Ver PrecioRepository. */
     void deleteByProductoId(Integer idProducto);
 

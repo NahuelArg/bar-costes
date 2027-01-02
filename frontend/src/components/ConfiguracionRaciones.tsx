@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 
-import { useBorrarRacion, useCambiarMerma, useCrearRacion, useEditarRacion, useRaciones } from '../api/hooks'
+import { useBorrarRacion, useCambiarMerma, useCrearRacion, useEditarRacion, useRaciones, useUnidadesPorKilo } from '../api/hooks'
 import type { Racion, UnidadMedida } from '../api/types'
-import { formatearNumero, parsearDecimal } from '../lib/formato'
+import { cuentaPorUnidad, formatearNumero, parsearDecimal } from '../lib/formato'
 import { BotonBorrar, FilaEditable } from './Editable'
 import { Campo, Chips, MensajeError, errorDe } from './ui'
 import { cantidadConUnidad, OPCIONES_UNIDAD } from '../lib/textos'
@@ -27,6 +27,63 @@ export function ConfiguracionRaciones({ idProducto, merma }: { idProducto: numbe
       </div>
     </details>
   )
+}
+
+/**
+ * "De 1 kg salen 25": para lo que se compra al peso y se gasta contando (tiras de pollo,
+ * croquetas). Es una media, así que no hay que pesar nada: se cuenta una bolsa.
+ */
+export function FormularioUnidadesPorKilo({ idProducto, unidades, precioKilo }: {
+  idProducto: number
+  unidades: number | null
+  /** Precio del kilo más barato, para enseñar la cuenta mientras se escribe. null = sin precio. */
+  precioKilo: number | null
+}) {
+  const guardarUnidades = useUnidadesPorKilo()
+  const [texto, setTexto] = useState(unidades === null ? '' : formatearNumeroEditable(unidades))
+  const leido = parsearDecimal(texto, 2)
+  const valor = leido !== null && leido > 0 ? leido : null
+  const cuenta = valor !== null && precioKilo !== null ? cuentaPorUnidad(precioKilo, valor) : null
+
+  function guardar(e: FormEvent) {
+    e.preventDefault()
+    if (valor !== null) guardarUnidades.mutate({ idProducto, unidades: valor })
+  }
+
+  return (
+    <form onSubmit={guardar} className="tarjeta contenido" style={{ padding: 16 }} noValidate>
+      <Campo
+        etiqueta="De 1 kg, ¿cuántas unidades salen?"
+        inputMode="decimal"
+        placeholder="25"
+        value={texto}
+        onChange={(e) => { setTexto(e.target.value); guardarUnidades.reset() }}
+        error={texto && valor === null ? 'Número no válido' : errorDe(guardarUnidades.error, 'unidadesPorKilo')}
+      />
+      {cuenta && <strong>{cuenta}</strong>}
+      <span className="secundario">
+        Solo si lo compras por kilo y lo gastas por unidades (tiras de pollo, croquetas…). Cuenta una bolsa: no
+        importa que unas sean más grandes que otras.
+      </span>
+      {guardarUnidades.error && !errorDe(guardarUnidades.error, 'unidadesPorKilo') && (
+        <MensajeError error={guardarUnidades.error} />
+      )}
+      <button className="boton secundario-btn" type="submit" disabled={valor === null || guardarUnidades.isPending}>
+        {guardarUnidades.isPending ? 'Guardando…' : guardarUnidades.isSuccess && valor === unidades ? '✓ Guardado' : 'Guardar'}
+      </button>
+      {unidades !== null && (
+        <button className="boton secundario-btn" type="button" disabled={guardarUnidades.isPending}
+          onClick={() => guardarUnidades.mutate({ idProducto, unidades: null }, { onSuccess: () => setTexto('') })}>
+          Quitar: no lo gasto por unidades
+        </button>
+      )}
+    </form>
+  )
+}
+
+/** 1250.5 -> "1250,5": sin punto de miles, que al volver a leerlo se tomaría por decimal. */
+function formatearNumeroEditable(n: number): string {
+  return String(n).replace('.', ',')
 }
 
 function FormularioMerma({ idProducto, merma }: { idProducto: number; merma: number }) {

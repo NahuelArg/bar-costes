@@ -50,7 +50,7 @@ public class ComparadorService {
      * Datos del producto que se aplican a todas las filas. Agruparlos en un record
      * evita métodos con muchos parámetros sueltos (parameter object).
      */
-    private record Contexto(BigDecimal iva, BigDecimal merma, List<Racion> raciones) {
+    private record Contexto(Producto producto, BigDecimal iva, BigDecimal merma, List<Racion> raciones) {
     }
 
     /** Resultado intermedio con los valores a 4 decimales, antes de redondear para mostrar. */
@@ -66,7 +66,7 @@ public class ComparadorService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el producto con id " + idProducto));
         BigDecimal iva = producto.getTipoIva().getPorcentaje();
         BigDecimal merma = producto.getMermaPorcentaje();
-        Contexto contexto = new Contexto(iva, merma, racionRepository.findByProductoIdOrderByCantidadDesc(idProducto));
+        Contexto contexto = new Contexto(producto, iva, merma, racionRepository.findByProductoIdOrderByCantidadDesc(idProducto));
 
         // "Hoy" según el Clock inyectado (zona horaria configurada; fijo en los tests).
         LocalDate hoy = LocalDate.now(clock);
@@ -90,7 +90,8 @@ public class ComparadorService {
                 .map(c -> aFila(c, minimoPorUnidad.get(c.unidadBase()), contexto))
                 .toList();
 
-        return new ComparadorResponse(producto.getId(), producto.getNombre(), iva, merma, hoy, filas);
+        return new ComparadorResponse(producto.getId(), producto.getNombre(), iva, merma,
+                producto.getUnidadesPorKilo().orElse(null), hoy, filas);
     }
 
     /**
@@ -129,6 +130,7 @@ public class ComparadorService {
                 c.unidadBase(),
                 CalculadoraCostes.paraMostrar(c.coste()),
                 CalculadoraCostes.paraMostrar(c.costeConIva()),
+                costePorUnidadSuelta(p, cantidad, ctx.producto()),
                 // Se compara con el valor a 4 decimales, no con el mostrado.
                 // compareTo y NO equals: para BigDecimal, 2.5 y 2.50 NO son "equals"
                 // (distinta escala) pero compareTo devuelve 0. Si hay empate, todos son "más barato".
@@ -138,28 +140,43 @@ public class ComparadorService {
                 racionesDe(p, cantidad, c.unidadBase(), ctx));
     }
 
+    /** Lo que cuesta cada unidad de un producto al peso (sin merma); null si no se gasta por unidades. */
+    private static BigDecimal costePorUnidadSuelta(Precio p, BigDecimal cantidad, Producto producto) {
+        if (producto.getUnidadesPorKilo().isEmpty()) {
+            return null;
+        }
+        return producto.factorDeGasto(p.getArticulo().getUnidadMedida(), UnidadMedida.UNID)
+                .map(porKilo -> p.getImporte().divide(
+                        cantidad.multiply(porKilo), CalculadoraCostes.ESCALA_VISUAL, CalculadoraCostes.REDONDEO))
+                .orElse(null);
+    }
+
     /**
      * Rendimiento de cada ración del producto en este formato. Solo las raciones de
-     * la misma unidad base: una "Caña" (ML -> L) no tiene sentido en un formato en UNID.
+     * la misma unidad base (una "Caña" en ML no tiene sentido en un formato en UNID) o,
+     * si se sabe cuántas salen de 1 kg, las raciones en unidades de un producto al peso.
      */
     private static List<RacionCalculada> racionesDe(Precio p, BigDecimal cantidad, UnidadMedida unidadBase,
                                                     Contexto ctx) {
-        BigDecimal util = CalculadoraCostes.cantidadUtil(cantidad, ctx.merma());
         BigDecimal importeConIva = p.getImporte(); // lo apuntado ya incluye el IVA
         BigDecimal importeSinIva = CalculadoraCostes.quitarIva(importeConIva, ctx.iva());
         return ctx.raciones().stream()
-                .filter(r -> r.getUnidadMedida().unidadBase() == unidadBase)
+                .filter(r -> ctx.producto().factorDeGasto(unidadBase, r.getUnidadMedida()).isPresent())
                 .map(r -> {
                     BigDecimal racion = r.cantidadEnUnidadBase();
+                    // El formato en la unidad de la ración: 5 kg -> 125 tiras, o 5 kg si va en gramos.
+                    BigDecimal enSuUnidad = cantidad.multiply(
+                            ctx.producto().factorDeGasto(unidadBase, r.getUnidadMedida()).orElseThrow());
+                    BigDecimal util = CalculadoraCostes.cantidadUtil(enSuUnidad, ctx.merma());
                     return new RacionCalculada(
                             r.getNombre(),
                             r.getCantidad(),
                             r.getUnidadMedida(),
                             CalculadoraCostes.racionesPorFormato(util, racion),
                             CalculadoraCostes.paraMostrar(
-                                    CalculadoraCostes.costePorRacion(importeSinIva, cantidad, racion, ctx.merma())),
+                                    CalculadoraCostes.costePorRacion(importeSinIva, enSuUnidad, racion, ctx.merma())),
                             CalculadoraCostes.paraMostrar(
-                                    CalculadoraCostes.costePorRacion(importeConIva, cantidad, racion, ctx.merma())));
+                                    CalculadoraCostes.costePorRacion(importeConIva, enSuUnidad, racion, ctx.merma())));
                 })
                 .toList();
     }

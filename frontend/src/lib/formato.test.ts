@@ -2,7 +2,7 @@
 // describe = agrupa (como @Nested), it = un caso (como @Test), expect = aserción.
 import { describe, expect, it } from 'vitest'
 import {
-  coincide, describirFormato, diasEntre, formatearEuros, hoyISO, parsearDecimal, parsearImporte,
+  coincide, cuentaPorUnidad, describirFormato, diasEntre, formatearEuros, hoyISO, parsearDecimal, parsearImporte,
   textoAntiguedad,
 } from './formato'
 
@@ -19,6 +19,17 @@ describe('parsearImporte', () => {
 
   it.each(['', 'abc', '-1', '1,234', '1.2.3', '18,'])('rechaza "%s"', (texto) => {
     expect(parsearImporte(texto)).toBeNull()
+  })
+})
+
+describe('cuentaPorUnidad', () => {
+  it('enseña la división completa: kilo entre unidades', () => {
+    // Intl separa el número y el € con un espacio duro (U+00A0): se normaliza para comparar.
+    expect(cuentaPorUnidad(8, 25)?.replaceAll('\u00a0', ' ')).toBe('8,00 € ÷ 25 = 0,32 € cada una')
+  })
+
+  it('no divide entre cero', () => {
+    expect(cuentaPorUnidad(8, 0)).toBeNull()
   })
 })
 
