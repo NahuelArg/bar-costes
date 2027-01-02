@@ -1,5 +1,6 @@
 package com.barcostes.bar_costes.compras.domain.port;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,6 +17,12 @@ public interface AlbaranRepositoryPort {
 
     /** Más recientes primero. estado null = todos. */
     List<Albaran> listar(EstadoAlbaran estado);
+
+    /** ¿Hay ya un documento de ese proveedor con ese número (sin contar los anulados)? */
+    boolean existeDocumento(int idProveedor, String numeroDocumento);
+
+    /** Compras confirmadas de un proveedor en un día. */
+    List<Albaran> confirmados(int idProveedor, LocalDate fecha);
 
     /**
      * Inserta un borrador recién leído junto con la respuesta cruda de la IA (auditoría).

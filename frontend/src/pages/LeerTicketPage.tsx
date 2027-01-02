@@ -10,7 +10,7 @@ import type {
 } from '../api/types'
 import { Ayuda } from '../components/Ayuda'
 import { Cabecera, Campo, Chips, MensajeError } from '../components/ui'
-import { describirFormato, hoyISO, parsearDecimal, parsearImporte } from '../lib/formato'
+import { describirFormato, formatearEuros, hoyISO, parsearDecimal, parsearImporte } from '../lib/formato'
 import { prepararArchivo } from '../lib/imagen'
 import { CATEGORIAS, OPCIONES_UNIDAD } from '../lib/textos'
 
@@ -18,7 +18,7 @@ import { CATEGORIAS, OPCIONES_UNIDAD } from '../lib/textos'
  * Leer un ticket o factura con IA, en 3 pasos:
  *   1. Foto o PDF -> se sube y la IA lo lee (no se guarda nada).
  *   2. Revisión: cada línea se puede corregir, cambiar de formato o descartar.
- *   3. Guardar: el backend crea en una transacción lo que haga falta y los precios.
+ *   3. Guardar: el backend crea en una transacción lo que haga falta, la compra y los precios.
  *
  * La revisión es obligatoria a propósito (human-in-the-loop): la IA acierta casi
  * siempre, pero una foto borrosa puede confundir un 1 con un 7.
@@ -61,7 +61,7 @@ export function LeerTicketPage() {
           <>
             <Ayuda>
               Haz una foto al ticket, albarán o factura (bien plano y con luz) o elige un PDF.
-              La app leerá los productos y sus precios. <strong>Antes de guardar podrás revisarlo
+              La app leerá los productos, cuánto has comprado y sus precios. <strong>Antes de guardar podrás revisarlo
               todo</strong> y corregir lo que haga falta. Los precios se guardan con el IVA incluido.
             </Ayuda>
             {/* <label> envolviendo el input: todo el botón grande es la zona táctil. El input
@@ -109,7 +109,8 @@ interface LineaEditable {
   unidades: string
   contenido: string
   unidad: UnidadMedida | undefined
-  importe: string
+  importe: string // de UN formato
+  cantidad: string
 }
 
 const aTexto = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n).replace('.', ','))
@@ -129,13 +130,18 @@ function desdeLeida(l: LineaLeida): LineaEditable {
     unidad: l.unidadMedida ?? undefined,
     // Dinero siempre con 2 decimales: "13,30" y no "13,3".
     importe: l.importeConIva.toFixed(2).replace('.', ','),
+    cantidad: aTexto(l.cantidad),
   }
 }
+
+/** Total de la línea: cantidad × precio de un formato. 0 si aún falta algún dato. */
+const totalLinea = (l: LineaEditable) => (parsearImporte(l.importe) ?? 0) * (parsearDecimal(l.cantidad, 3) ?? 0)
 
 /** Devuelve qué le falta a una línea, o null si está lista para guardar. */
 function queFalta(l: LineaEditable): string | null {
   if (!l.incluir) return null
   if (parsearImporte(l.importe) === null) return 'el importe'
+  if ((parsearDecimal(l.cantidad, 3) ?? 0) <= 0) return 'cuántos has comprado'
   if (l.idArticulo !== undefined) return null
   if (l.idProducto === undefined && !l.nombreProductoNuevo.trim()) return 'el producto'
   if (l.idProducto === undefined && l.idTipoIva === undefined) return 'el IVA del producto'
@@ -162,6 +168,7 @@ function Revision({
   const [nombreProveedor, setNombreProveedor] = useState(lectura.proveedorLeido ?? '')
   const [tipoProveedor, setTipoProveedor] = useState<TipoProveedor>()
   const [fecha, setFecha] = useState(lectura.fecha ?? hoyISO())
+  const [numeroDocumento, setNumeroDocumento] = useState(lectura.numeroDocumento ?? '')
   const [lineas, setLineas] = useState(lectura.lineas.map(desdeLeida))
 
   /** Actualiza una línea de forma inmutable (React necesita un array NUEVO para repintar). */
@@ -191,6 +198,7 @@ function Revision({
         ? { id: idProveedor, nombreNuevo: null, tipoNuevo: null }
         : { id: null, nombreNuevo: nombreProveedor.trim(), tipoNuevo: tipoProveedor ?? null },
       fecha,
+      numeroDocumento: numeroDocumento.trim() || null,
       lineas: incluidas.map((l) => ({
         idArticulo: l.idArticulo ?? null,
         nuevoFormato: l.idArticulo !== undefined ? null : {
@@ -204,6 +212,8 @@ function Revision({
           unidadMedida: l.unidad!,
         },
         importe: parsearImporte(l.importe)!,
+        cantidad: parsearDecimal(l.cantidad, 3)!,
+        descripcion: l.leida.descripcion.slice(0, 200),
       })),
     }
     confirmar.mutate(datos, { onSuccess: onGuardado })
@@ -239,6 +249,8 @@ function Revision({
           </>
         )}
         <Campo etiqueta="Fecha del ticket" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        <Campo etiqueta="Número del documento (si lo tiene)" value={numeroDocumento} maxLength={50}
+          onChange={(e) => setNumeroDocumento(e.target.value)} />
       </section>
 
       </Bloque>
@@ -253,6 +265,14 @@ function Revision({
         ))}
       </ul>
       </Bloque>
+
+      <p className="total-ticket">
+        <span>Total de lo marcado</span>
+        <strong>{formatearEuros(incluidas.reduce((suma, l) => suma + totalLinea(l), 0))}</strong>
+      </p>
+      <p className="secundario" style={{ margin: 0 }}>
+        Si no coincide con el total del ticket, revisa las cantidades y los precios.
+      </p>
 
       <MensajeError error={confirmar.error} />
       <div className="barra-accion">
@@ -300,7 +320,10 @@ function LineaRevision({
         <button type="button" className="resumen-linea" onClick={() => setAbierta(true)}
           aria-label={`Cambiar ${l.leida.descripcion}`}>
           <span className="secundario">{resumen(l, articulos.data)}</span>
-          <strong className="resumen-importe">{l.importe} €</strong>
+          <span className="resumen-importe">
+            <strong>{formatearEuros(totalLinea(l))}</strong>
+            <span className="secundario">{l.cantidad} × {l.importe} €</span>
+          </span>
           <span className="resumen-cambiar">✎ Cambiar</span>
         </button>
       )}
@@ -364,6 +387,9 @@ function LineaRevision({
             </>
           )}
 
+          <Campo etiqueta="¿Cuántos has comprado? (kilos si va al peso)" inputMode="decimal" value={l.cantidad}
+            onChange={(e) => onCambio({ cantidad: e.target.value })}
+            error={l.cantidad && !((parsearDecimal(l.cantidad, 3) ?? 0) > 0) ? 'Cantidad no válida' : undefined} />
           <Campo etiqueta="Precio de un formato (€, IVA incluido)" inputMode="decimal" value={l.importe}
             onChange={(e) => onCambio({ importe: e.target.value })}
             error={l.importe && parsearImporte(l.importe) === null ? 'Importe no válido' : undefined} />
@@ -417,6 +443,7 @@ function Resultado({ resultado: r, onOtro }: { resultado: ConfirmarLecturaRespon
         </ul>
       </div>
       <button type="button" className="boton" onClick={onOtro}>📷 Leer otro ticket</button>
+      <Link className="boton secundario-btn" to="/compras">Ver cuánto he comprado</Link>
       <Link className="boton secundario-btn" to="/comparar">Ver dónde es más barato</Link>
     </div>
   )

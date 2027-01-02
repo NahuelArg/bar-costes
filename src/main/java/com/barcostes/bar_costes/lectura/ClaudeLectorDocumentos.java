@@ -55,7 +55,7 @@ public class ClaudeLectorDocumentos implements LectorDocumentos {
      */
     static final String INSTRUCCIONES = """
             Lees albaranes, facturas y tickets de proveedores de un bar en España y extraes
-            los productos comprados para apuntar sus precios.
+            los productos comprados para apuntar sus precios y cuánto se ha comprado.
 
             Qué extraer:
             - Solo líneas de producto. Ignora portes, recargos, líneas a 0 € y textos legales.
@@ -70,10 +70,18 @@ public class ClaudeLectorDocumentos implements LectorDocumentos {
             - Si el IVA solo está en el resumen, deduce el de cada línea (alimentación 10 % o 4 %,
               bebidas alcohólicas y desechables 21 %).
 
+            Cantidad:
+            - cantidad es cuántos formatos se han comprado: "3 CAJAS MAHOU 24X33" es cantidad 3 de un
+              formato de 24 unidades. No la confundas con las unidades que trae cada formato.
+            - Tiene que cuadrar: cantidad x precio del formato = importe de la línea. Si el documento
+              da el precio por unidad suelta pero se compra en cajas, ajusta formato, precio y cantidad
+              para que cuadre.
+            - Si no se lee, pon 0 y explícalo en dudas. No la inventes.
+
             Formato:
             - Productos al peso (cantidad con decimales y precio por kilo, p. ej. "3,556 · 1 KILO ·
               7,94 €"): envase "Kilo", unidadesPorFormato 1, contenidoPorUnidad 1, unidadMedida KG
-              y el precio por kilo.
+              y el precio por kilo. La cantidad son los kilos comprados (3.556).
             - El tamaño suele ir en la descripción: "70CL" son 700 ML, "1,85KG" son 1,85 KG,
               "2550G" son 2550 G, "10 LITROS" son 10 L, "TARRO 18 PINTXO" son 18 UNID de 1,
               "25U" o "100UD" son unidades, "BOBINA 106MT (6UND)" son 6 unidades de 106 M.

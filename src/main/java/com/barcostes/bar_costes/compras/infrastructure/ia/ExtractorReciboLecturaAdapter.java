@@ -1,6 +1,7 @@
 package com.barcostes.bar_costes.compras.infrastructure.ia;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,12 +36,20 @@ class ExtractorReciboLecturaAdapter implements ExtractorReciboPort {
     public ReciboExtraido extraer(byte[] contenido, String tipoMime) {
         LecturaResponse leido = lectura.leer(contenido, tipoMime);
         List<LineaExtraida> lineas = leido.lineas().stream()
-                // La IA lee un precio por formato: la línea es 1 formato a ese importe.
-                // La persona corrige la cantidad en la revisión si compró más de uno.
-                .map(l -> new LineaExtraida(l.descripcion(), l.idArticulo(), BigDecimal.ONE, l.importeConIva(),
-                        l.idArticulo() == null ? propuesta(l) : null))
+                .map(this::aLinea)
                 .toList();
         return new ReciboExtraido(leido.idProveedor(), leido.fecha(), lineas, json.writeValueAsString(leido));
+    }
+
+    /**
+     * La lectura trae el precio de UN formato; el albarán guarda el total de la línea.
+     * Si la IA no leyó la cantidad se pone 1 y la persona la corrige en la revisión.
+     */
+    private LineaExtraida aLinea(LineaLeida l) {
+        BigDecimal cantidad = l.cantidad() == null ? BigDecimal.ONE : l.cantidad();
+        BigDecimal importe = l.importeConIva().multiply(cantidad).setScale(2, RoundingMode.HALF_UP);
+        return new LineaExtraida(l.descripcion(), l.idArticulo(), cantidad, importe,
+                l.idArticulo() == null ? propuesta(l) : null);
     }
 
     /** Lo que la IA propone dar de alta cuando no reconoce el formato. */

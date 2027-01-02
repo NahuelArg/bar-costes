@@ -34,7 +34,7 @@ final class EsquemaLectura {
             "additionalProperties", false,
             "required", List.of("descripcion", "envase", "unidadesPorFormato", "contenidoPorUnidad",
                     "unidadMedida", "precioUnitarioSinIva", "ivaPorcentaje", "idArticuloCoincidente",
-                    "idProductoCoincidente", "nombreProductoSugerido", "categoria", "dudas"),
+                    "idProductoCoincidente", "nombreProductoSugerido", "categoria", "dudas", "cantidad"),
             "properties", Map.ofEntries(
                     Map.entry("descripcion", texto("Descripción tal como aparece en el documento")),
                     Map.entry("envase", texto("Tipo de envase en español con mayúscula inicial: Botella, Garrafa, "
@@ -46,6 +46,8 @@ final class EsquemaLectura {
                             "description", "Unidad de contenidoPorUnidad; cadena vacía si no se sabe")),
                     Map.entry("precioUnitarioSinIva", numero("Precio SIN IVA de UN formato (o de 1 kg si se vende al "
                             + "peso), ya aplicado cualquier descuento de la línea")),
+                    Map.entry("cantidad", numero("Cuántos formatos se han comprado (3 si son 3 cajas), o los kilos "
+                            + "si se vende al peso (3.556); 0 si no se lee")),
                     Map.entry("ivaPorcentaje", numero("IVA de la línea: 4, 10 o 21")),
                     Map.entry("idArticuloCoincidente", entero("Id del formato del catálogo que es claramente el mismo "
                             + "producto Y el mismo formato; -1 si ninguno")),
@@ -64,10 +66,11 @@ final class EsquemaLectura {
     static final Map<String, Object> LECTURA = Map.of(
             "type", "object",
             "additionalProperties", false,
-            "required", List.of("proveedor", "idProveedorCoincidente", "fecha", "lineas"),
+            "required", List.of("proveedor", "idProveedorCoincidente", "fecha", "numeroDocumento", "lineas"),
             "properties", Map.of(
                     "proveedor", texto("Nombre comercial del proveedor que emite el documento (no el cliente)"),
                     "idProveedorCoincidente", entero("Id del proveedor del catálogo que es el mismo; -1 si ninguno"),
                     "fecha", texto("Fecha del documento en formato AAAA-MM-DD; cadena vacía si no aparece"),
+                    "numeroDocumento", texto("Número de la factura, albarán o ticket tal como aparece; cadena vacía si no hay"),
                     "lineas", Map.of("type", "array", "items", LINEA)));
 }

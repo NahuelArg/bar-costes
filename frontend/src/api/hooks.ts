@@ -17,6 +17,7 @@ import type {
   ProductoRequest, Proveedor, ProveedorRequest, Racion, RacionRequest, TipoIva,
   Elaboracion, ElaboracionRequest, Escandallo, IngredienteRequest,
   ConfirmarLecturaRequest, ConfirmarLecturaResponse, Lectura,
+  EstadisticasCompras, PeriodoCompras,
 } from './types'
 
 // Claves centralizadas: evita erratas como ['producto'] vs ['productos'].
@@ -257,6 +258,13 @@ export function usePrecios(filtros: { idArticulo?: number; idProveedor?: number 
     queryFn: () => api.get<Precio[]>(`/api/precios?${params}`),
   })
 }
+
+/** Lo comprado en el día, semana, mes o año que contiene la fecha. */
+export const useEstadisticasCompras = (periodo: PeriodoCompras, fecha: string) =>
+  useQuery({
+    queryKey: ['compras', periodo, fecha],
+    queryFn: () => api.get<EstadisticasCompras>(`/api/compras/estadisticas?periodo=${periodo}&fecha=${fecha}`),
+  })
 
 // ---------- Lectura de tickets con IA ----------
 

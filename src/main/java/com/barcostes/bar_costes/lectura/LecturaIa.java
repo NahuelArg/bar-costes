@@ -14,7 +14,13 @@ public record LecturaIa(
         String proveedor,
         int idProveedorCoincidente,
         String fecha,
+        String numeroDocumento,
         List<LineaIa> lineas) {
+
+    /** Documento sin número (p. ej. un ticket de caja). */
+    public LecturaIa(String proveedor, int idProveedorCoincidente, String fecha, List<LineaIa> lineas) {
+        this(proveedor, idProveedorCoincidente, fecha, "", lineas);
+    }
 
     public record LineaIa(
             String descripcion,
@@ -28,6 +34,17 @@ public record LecturaIa(
             int idProductoCoincidente,
             String nombreProductoSugerido,
             String categoria,
-            String dudas) {
+            String dudas,
+            double cantidad) {
+
+        /** Línea de un solo formato comprado. */
+        public LineaIa(String descripcion, String envase, int unidadesPorFormato, double contenidoPorUnidad,
+                       String unidadMedida, double precioUnitarioSinIva, double ivaPorcentaje,
+                       int idArticuloCoincidente, int idProductoCoincidente, String nombreProductoSugerido,
+                       String categoria, String dudas) {
+            this(descripcion, envase, unidadesPorFormato, contenidoPorUnidad, unidadMedida, precioUnitarioSinIva,
+                    ivaPorcentaje, idArticuloCoincidente, idProductoCoincidente, nombreProductoSugerido,
+                    categoria, dudas, 1);
+        }
     }
 }

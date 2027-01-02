@@ -16,6 +16,7 @@ public record LecturaResponse(
         String proveedorLeido,
         Integer idProveedor,          // proveedor existente reconocido, o null
         LocalDate fecha,              // null si no aparece o no se ha podido leer
+        String numeroDocumento,       // nº de factura, albarán o ticket; null si no aparece
         List<LineaLeida> lineas) {
 
     public record LineaLeida(
@@ -32,6 +33,7 @@ public record LecturaResponse(
             BigDecimal ivaPorcentaje,
             Integer idTipoIva,            // tipo de IVA del catálogo que corresponde, o null
             BigDecimal importeConIva,     // lo que se apuntará: precio sin IVA + IVA
-            String dudas) {
+            String dudas,
+            BigDecimal cantidad) {        // formatos comprados (o kilos, si va al peso); null si no se sabe
     }
 }

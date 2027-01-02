@@ -209,20 +209,23 @@ export interface LineaLeida {
   precioSinIva: number
   ivaPorcentaje: number
   idTipoIva: number | null
-  importeConIva: number
+  importeConIva: number // de UN formato
   dudas: string | null
+  cantidad: number | null // formatos comprados (kilos si va al peso); null si no se pudo leer
 }
 
 export interface Lectura {
   proveedorLeido: string | null
   idProveedor: number | null
   fecha: string | null
+  numeroDocumento: string | null
   lineas: LineaLeida[]
 }
 
 export interface ConfirmarLecturaRequest {
   proveedor: { id: number | null; nombreNuevo: string | null; tipoNuevo: TipoProveedor | null }
   fecha: string
+  numeroDocumento: string | null
   lineas: {
     idArticulo: number | null
     nuevoFormato: {
@@ -235,7 +238,9 @@ export interface ConfirmarLecturaRequest {
       contenidoPorUnidad: number
       unidadMedida: UnidadMedida
     } | null
-    importe: number
+    importe: number // de UN formato
+    cantidad: number
+    descripcion: string
   }[]
 }
 
@@ -245,4 +250,41 @@ export interface ConfirmarLecturaResponse {
   formatosCreados: number
   productosCreados: number
   proveedorCreado: boolean
+}
+
+// ----- Estadísticas de compras -----
+
+export type PeriodoCompras = 'DIA' | 'SEMANA' | 'MES' | 'ANIO'
+
+/** Un formato comprado a un proveedor en el periodo. Los precios son de UN formato, con IVA. */
+export interface CompraPorProveedor {
+  idProveedor: number
+  proveedor: string
+  formato: { idArticulo: number; envase: string; unidades: number; contenido: number; unidadMedida: UnidadMedida }
+  cantidad: number
+  gastado: number
+  precioMedio: number
+  precioMinimo: number
+  precioMaximo: number
+  ultimaCompra: string
+}
+
+export interface CompraPorProducto {
+  idProducto: number
+  nombre: string
+  categoria: CategoriaProducto
+  unidadBase: UnidadMedida
+  cantidad: number // en unidad base
+  gastado: number
+  precioMedio: number // por unidad base
+  compras: CompraPorProveedor[]
+}
+
+export interface EstadisticasCompras {
+  periodo: PeriodoCompras
+  desde: string
+  hasta: string
+  gastado: number
+  numeroCompras: number
+  productos: CompraPorProducto[]
 }

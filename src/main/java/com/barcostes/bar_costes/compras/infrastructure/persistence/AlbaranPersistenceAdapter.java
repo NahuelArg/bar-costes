@@ -1,6 +1,7 @@
 package com.barcostes.bar_costes.compras.infrastructure.persistence;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,18 @@ class AlbaranPersistenceAdapter implements AlbaranRepositoryPort {
     @Override
     public List<Albaran> listar(EstadoAlbaran estado) {
         return repository.listarConLineas(estado).stream().map(AlbaranPersistenceAdapter::aDominio).toList();
+    }
+
+    @Override
+    public boolean existeDocumento(int idProveedor, String numeroDocumento) {
+        return repository.existsByIdProveedorAndNumeroDocumentoIgnoreCaseAndEstadoNot(
+                idProveedor, numeroDocumento, EstadoAlbaran.ANULADO);
+    }
+
+    @Override
+    public List<Albaran> confirmados(int idProveedor, LocalDate fecha) {
+        return repository.findByIdProveedorAndFechaAndEstado(idProveedor, fecha, EstadoAlbaran.CONFIRMADO)
+                .stream().map(AlbaranPersistenceAdapter::aDominio).toList();
     }
 
     @Override
